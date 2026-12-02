@@ -56,7 +56,7 @@ jobs:
             BUILD_ARCH=amd64
             BUILD_VERSION=${{ steps.version.outputs.app_version }}
           tags: |
-            ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
+            ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.app_version }}
             ${{ env.IMAGE_NAME }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -64,14 +64,14 @@ jobs:
       - name: Verify the published image is publicly pullable
         run: |
           docker logout ghcr.io || true
-          docker pull ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
+          docker pull ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.app_version }}
 
       - name: Smoke-test Home Assistant app container
         run: |
-          docker run -d --name savgtracker-ha-smoke -p 18000:8000 \\
-            -e SAVGTRACKER_INGRESS_ONLY=false \\
-            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \\
-            ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
+          docker run -d --name savgtracker-ha-smoke -p 18000:8000 \
+            -e SAVGTRACKER_INGRESS_ONLY=false \
+            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \
+            ${{ env.IMAGE_NAME }}:${{ steps.version.outputs.app_version }}
           trap 'docker rm -f savgtracker-ha-smoke >/dev/null 2>&1 || true' EXIT
           ready=0
           for attempt in $(seq 1 60); do
