@@ -3,7 +3,7 @@ def test_collection_web_pages_and_form_create(client) -> None:
     assert home.status_code == 200
     assert "Your collection, at a glance." in home.text
     assert '<base href="/">' in home.text
-    assert 'href="static/app.css?v=0.1.4"' in home.text
+    assert 'href="static/app.css?v=0.1.0"' in home.text
     stylesheet = client.get("/static/app.css")
     assert stylesheet.status_code == 200
     assert "--bg:" in stylesheet.text
