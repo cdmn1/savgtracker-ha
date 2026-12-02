@@ -38,8 +38,8 @@ async def commit_or_conflict(session: AsyncSession) -> None:
 
 @router.get("/regions", response_model=list[TaxonomyRead])
 async def list_regions(
-    active_only: bool = Query(default=True),
     session: Annotated[AsyncSession, Depends(get_session)],
+    active_only: bool = Query(default=True),
 ):
     statement = select(Region).order_by(Region.sort_order, Region.name)
     if active_only:
