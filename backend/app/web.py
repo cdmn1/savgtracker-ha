@@ -492,7 +492,8 @@ async def collection_import_preview(
         None,
     )
     system_name = (preview.get("system_name") or "").casefold()
-    normalize_name = lambda value: "".join(char for char in value.casefold() if char.isalnum())
+    def normalize_name(value: str) -> str:
+        return "".join(char for char in value.casefold() if char.isalnum())
     normalized_hint = normalize_name(system_name)
     system_matches = [
         system for system in context["systems"]
