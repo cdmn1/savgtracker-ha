@@ -512,7 +512,11 @@ async def collection_import_preview(
         return templates.TemplateResponse(
             request=request,
             name="collection_import.html",
-            context={"error": str(exc), "source_url": source_url},
+            context={
+                "error": str(exc),
+                "source_url": source_url,
+                "provider_enabled": True,
+            },
             status_code=400,
         )
     context = await taxonomy_context(session)
