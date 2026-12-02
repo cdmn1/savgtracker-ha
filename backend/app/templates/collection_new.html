@@ -51,11 +51,14 @@
   </section>
   <section class="form-section">
     <h2>Media formats</h2>
-    <div class="check-grid">
-      {% for media in media_formats %}
-        <label class="check-option"><input type="checkbox" name="media_format_ids" value="{{ media.id }}"> {{ media.name }}</label>
-      {% endfor %}
-    </div>
+    <label>Media format
+      <select name="media_format_id">
+        <option value="">Not specified</option>
+        {% for media in media_formats %}
+          <option value="{{ media.id }}">{{ media.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
   </section>
   <section class="form-section">
     <h2>Acquisition</h2>
