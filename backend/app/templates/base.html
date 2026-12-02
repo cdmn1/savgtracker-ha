@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <base href="{{ request.headers.get('x-ingress-path', '') }}/">
+  {% set ingress_root = request.scope.get('root_path', '') %}
+  <base href="{{ ingress_root }}/">
   <title>{% block title %}SAVG Tracker{% endblock %}</title>
-  <link rel="stylesheet" href="static/app.css">
-  <script defer src="static/app.js"></script>
+  <link rel="stylesheet" href="{{ ingress_root }}/static/app.css">
+  <script defer src="{{ ingress_root }}/static/app.js"></script>
 </head>
 <body>
   <header class="topbar">
