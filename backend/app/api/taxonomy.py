@@ -77,8 +77,8 @@ async def update_region(
 
 @router.get("/systems", response_model=list[SystemRead])
 async def list_systems(
-    active_only: bool = Query(default=True),
     session: Annotated[AsyncSession, Depends(get_session)],
+    active_only: bool = Query(default=True),
 ):
     statement = select(System).order_by(System.sort_order, System.name)
     if active_only:
@@ -116,8 +116,8 @@ async def update_system(
 
 @router.get("/media-formats", response_model=list[TaxonomyRead])
 async def list_media_formats(
-    active_only: bool = Query(default=True),
     session: Annotated[AsyncSession, Depends(get_session)],
+    active_only: bool = Query(default=True),
 ):
     statement = select(MediaFormat).order_by(MediaFormat.sort_order, MediaFormat.name)
     if active_only:
@@ -155,8 +155,8 @@ async def update_media_format(
 
 @router.get("/types", response_model=list[ItemTypeRead])
 async def list_item_types(
-    active_only: bool = Query(default=True),
     session: Annotated[AsyncSession, Depends(get_session)],
+    active_only: bool = Query(default=True),
 ):
     statement = select(ItemType).order_by(ItemType.sort_order, ItemType.name)
     if active_only:
