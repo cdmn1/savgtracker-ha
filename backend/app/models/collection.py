@@ -139,6 +139,11 @@ class CollectionEntry(Base):
         foreign_keys=[related_entry_id],
         back_populates="related_entry",
     )
+    audits: Mapped[list["AuditEvent"]] = relationship(
+        back_populates="entry",
+        order_by="AuditEvent.audited_at.desc()",
+        cascade="all, delete-orphan",
+    )
 
 
 class EntryContent(Base):
@@ -167,3 +172,15 @@ class EntryContent(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     entry: Mapped[CollectionEntry] = relationship(back_populates="contents")
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    collection_entry_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("collection_entries.id", ondelete="CASCADE")
+    )
+    audited_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    entry: Mapped[CollectionEntry] = relationship(back_populates="audits")
