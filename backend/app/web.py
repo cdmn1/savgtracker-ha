@@ -613,7 +613,10 @@ async def collection_import_confirm(
         media_format_id = optional_uuid(form.get("media_format_id"))
         if media_format_id:
             media_format = await session.scalar(
-                select(MediaFormat).where(MediaFormat.id == media_format_id, MediaFormat.is_active.is_(True))
+                select(MediaFormat).where(
+                    MediaFormat.id == media_format_id,
+                    MediaFormat.is_active.is_(True),
+                )
             )
             if media_format is None:
                 raise ValueError("Choose an active media format")
