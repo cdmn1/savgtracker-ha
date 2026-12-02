@@ -56,10 +56,7 @@ jobs:
           cache-to: type=gha,mode=max
 
 
-      - name: Make the published app image public
-        continue-on-error: true
-        env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+      - name: Verify the published image is publicly pullable
         run: |
-          gh api --method PATCH /user/packages/container/savgtracker-ha-amd64/visibility \
-            -f visibility=public || echo "Set GHCR package visibility to public in the GitHub package settings if needed."
+          docker logout ghcr.io || true
+          docker pull \${{ env.IMAGE_NAME }}:\${{ env.APP_VERSION }}
