@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://savgtracker:savgtracker@localhost:5432/savgtracker"
     app_name: str = "SAVG Tracker"
     app_version: str = "0.1.0"
+    timezone: str = "Europe/Lisbon"
 
 
 @lru_cache
