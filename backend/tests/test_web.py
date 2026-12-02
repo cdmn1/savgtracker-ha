@@ -262,7 +262,7 @@ def test_ingress_prefix_is_used_for_assets_links_and_redirects(client) -> None:
 
 
 
-def test_vgcollect_provider_is_disabled_until_terms_are_confirmed(client, monkeypatch) -> None:
+def test_vgcollect_provider_can_be_disabled_in_configuration(client, monkeypatch) -> None:
     import os
 
     import psycopg
@@ -281,14 +281,14 @@ def test_vgcollect_provider_is_disabled_until_terms_are_confirmed(client, monkey
     monkeypatch.setattr("app.web.fetch_vgcollect_item", should_not_fetch)
     page = client.get("/collection/import")
     assert page.status_code == 200
-    assert "disabled pending confirmation" in page.text
+    assert "VGCollect link import is disabled in provider configuration" in page.text
 
     response = client.post(
         "/collection/import/preview",
         data={"source_url": "https://www.vgcollect.com/item/79297"},
     )
     assert response.status_code == 403
-    assert "automated-access terms are confirmed" in response.text
+    assert "provider configuration enables it" in response.text
 
 
 def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch) -> None:
@@ -320,6 +320,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     page = client.get("/collection/import")
     assert page.status_code == 200
     assert "Add by link" in page.text
+    assert '<button class="button" type="submit">Fetch preview</button>' in page.text
 
     preview = client.post(
         "/collection/import/preview",
