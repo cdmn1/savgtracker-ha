@@ -262,7 +262,43 @@ def test_ingress_prefix_is_used_for_assets_links_and_redirects(client) -> None:
 
 
 
+def test_vgcollect_provider_is_disabled_until_terms_are_confirmed(client, monkeypatch) -> None:
+    import os
+
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute("UPDATE source_providers SET is_enabled = FALSE WHERE code = 'vgcollect'")
+
+    async def should_not_fetch(_url: str):
+        raise AssertionError("disabled provider must not be fetched")
+
+    monkeypatch.setattr("app.web.fetch_vgcollect_item", should_not_fetch)
+    page = client.get("/collection/import")
+    assert page.status_code == 200
+    assert "disabled pending confirmation" in page.text
+
+    response = client.post(
+        "/collection/import/preview",
+        data={"source_url": "https://www.vgcollect.com/item/79297"},
+    )
+    assert response.status_code == 403
+    assert "automated-access terms are confirmed" in response.text
+
+
 def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch) -> None:
+    import os
+
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute("UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'")
     async def fake_fetch(_url: str) -> dict[str, str | None]:
         return {
             "source_url": "https://www.vgcollect.com/item/79297",
