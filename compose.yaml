@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-savgtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-savgtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-local-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-savgtracker} -d ${POSTGRES_DB:-savgtracker}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      SAVGTRACKER_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-savgtracker}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-savgtracker}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${SAVGTRACKER_PORT:-8000}:8000"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
