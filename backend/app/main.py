@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.collection import router as collection_router
 from app.api.taxonomy import router as taxonomy_router
+from app.web import STATIC_DIR, router as web_router
 from app.core.config import get_settings
 from app.db.session import engine
 
@@ -18,6 +20,8 @@ app = FastAPI(
 
 app.include_router(taxonomy_router)
 app.include_router(collection_router)
+app.include_router(web_router)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.get("/api/health", tags=["system"])
