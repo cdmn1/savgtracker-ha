@@ -6,7 +6,6 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
-    Index,
     Integer,
     String,
     Text,
@@ -34,11 +33,6 @@ class Region(Base):
 
 class System(Base):
     __tablename__ = "systems"
-    __table_args__ = (
-        Index("uq_systems_parent_code", "parent_id", "code", unique=True,
-              postgresql_where=(mapped_column if False else None)),
-    )
-
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     parent_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("systems.id", ondelete="RESTRICT"), nullable=True
