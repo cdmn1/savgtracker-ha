@@ -271,7 +271,9 @@ def test_vgcollect_provider_is_disabled_until_terms_are_confirmed(client, monkey
         "postgresql+asyncpg://", "postgresql://", 1
     )
     with psycopg.connect(dsn) as connection:
-        connection.execute("UPDATE source_providers SET is_enabled = FALSE WHERE code = 'vgcollect'")
+        connection.execute(
+            "UPDATE source_providers SET is_enabled = FALSE WHERE code = 'vgcollect'"
+        )
 
     async def should_not_fetch(_url: str):
         raise AssertionError("disabled provider must not be fetched")
@@ -298,7 +300,9 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         "postgresql+asyncpg://", "postgresql://", 1
     )
     with psycopg.connect(dsn) as connection:
-        connection.execute("UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'")
+        connection.execute(
+            "UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'"
+        )
     async def fake_fetch(_url: str) -> dict[str, str | None]:
         return {
             "source_url": "https://www.vgcollect.com/item/79297",
