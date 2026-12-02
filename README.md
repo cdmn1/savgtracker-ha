@@ -8,7 +8,7 @@ SAVGTracker is designed for collectors who need accurate release-level and copy-
 
 **Early implementation — Home Assistant app packaging and core collection workflows.**
 
-The PostgreSQL schema and Alembic migration are in place. The app now has a server-rendered UI for browsing, creating and editing physical items; per-copy contents and PriceCharting tracking; optional duplicate/variant links; audit history and audit-date filters; and a taxonomy manager for regions, systems, media formats and item types. The dashboard keeps physical-copy completeness, PriceCharting tracking coverage and catalogue checklist coverage separate, with parent-system aggregation and region-specific ownership. The first AMD64 Home Assistant app package is now being built and published through GitHub Actions. Catalogue imports and the configurable backup/restore workflow remain in development.
+The PostgreSQL schema and Alembic migration are in place. The app now has a server-rendered UI for browsing, creating and editing physical items; per-copy contents and PriceCharting tracking; optional duplicate/variant links; audit history and audit-date filters; and a taxonomy manager for regions, systems, media formats and item types. The dashboard keeps physical-copy completeness, PriceCharting tracking coverage and catalogue checklist coverage separate, with parent-system aggregation and region-specific ownership. The AMD64 Home Assistant app image is published through GitHub Actions; CI verifies anonymous image pulls, bundled PostgreSQL startup and the web interface. Catalogue imports and the configurable backup/restore workflow remain in development.
 
 ## Core principles
 
