@@ -1,7 +1,9 @@
 import uuid
-from datetime import date
+from calendar import monthrange
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -11,15 +13,29 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import get_settings
 from app.db.session import get_session
-from app.models.collection import CollectionEntry, ContentStatus, RelationshipKind, TrackerStatus
+from app.models.collection import AuditEvent, CollectionEntry, ContentStatus, RelationshipKind, TrackerStatus
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
+settings = get_settings()
 router = APIRouter(tags=["web"])
+
+
+def local_today() -> date:
+    return datetime.now(ZoneInfo(settings.timezone)).date()
+
+
+def months_ago(value: date, months: int) -> date:
+    month_index = value.month - months
+    year = value.year + (month_index - 1) // 12
+    month = (month_index - 1) % 12 + 1
+    day = min(value.day, monthrange(year, month)[1])
+    return date(year, month, day)
 
 
 def optional_text(value: object) -> str | None:
@@ -229,6 +245,7 @@ async def collection_list(
     session: AsyncSession = Depends(get_session),
 ):
     search = optional_text(request.query_params.get("q"))
+    audit_filter = optional_text(request.query_params.get("audit")) or "all"
     statement = select(CollectionEntry).options(
         selectinload(CollectionEntry.item_type),
         selectinload(CollectionEntry.system),
@@ -244,11 +261,26 @@ async def collection_list(
                 CollectionEntry.barcode.ilike(term),
             )
         )
+    today = local_today()
+    if audit_filter == "never":
+        statement = statement.where(CollectionEntry.last_audited_at.is_(None))
+    elif audit_filter == "over_6_months":
+        statement = statement.where(
+            CollectionEntry.last_audited_at < months_ago(today, 6)
+        )
+    elif audit_filter == "over_12_months":
+        statement = statement.where(
+            CollectionEntry.last_audited_at < months_ago(today, 12)
+        )
+    elif audit_filter == "recent":
+        statement = statement.where(
+            CollectionEntry.last_audited_at >= months_ago(today, 6)
+        )
     entries = list((await session.scalars(statement)).all())
     return templates.TemplateResponse(
         request=request,
         name="collection_list.html",
-        context={"entries": entries, "search": search or ""},
+        context={"entries": entries, "search": search or "", "audit_filter": audit_filter},
     )
 
 
@@ -337,6 +369,7 @@ async def collection_detail(
         selectinload(CollectionEntry.region),
         selectinload(CollectionEntry.related_entry),
         selectinload(CollectionEntry.related_entries),
+        selectinload(CollectionEntry.audits),
     ).where(CollectionEntry.id == entry_id)
     entry = await session.scalar(statement)
     if entry is None:
@@ -433,6 +466,32 @@ async def collection_update_details(
             status_code=409,
             detail="Could not save item details or duplicate/variant relationship",
         ) from exc
+    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+
+
+
+@router.post("/collection/{entry_id}/audit")
+async def collection_audit(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    form = await request.form()
+    entry.last_audited_at = local_today()
+    session.add(
+        AuditEvent(
+            collection_entry_id=entry_id,
+            notes=optional_text(form.get("notes")),
+        )
+    )
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Could not record item audit") from exc
     return RedirectResponse(f"/collection/{entry_id}", status_code=303)
 
 
