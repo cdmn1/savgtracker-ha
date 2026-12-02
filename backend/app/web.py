@@ -19,6 +19,7 @@ from app.models.collection import (
     AuditEvent,
     CollectionEntry,
     ContentStatus,
+    EntryContent,
     RelationshipKind,
     TrackerStatus,
 )
@@ -292,19 +293,19 @@ async def home(
         SELECT
             tree.root_id AS system_id,
             root.name AS system_name,
-            release.region_id,
+            catalogue_release.region_id,
             region.name AS region_name,
-            COUNT(DISTINCT release.id) AS catalogue_total,
+            COUNT(DISTINCT catalogue_release.id) AS catalogue_total,
             COUNT(DISTINCT owned.catalogue_release_id) AS owned_total
         FROM system_tree AS tree
         JOIN catalogue_releases AS release
-            ON release.system_id = tree.descendant_id
+            ON catalogue_release.system_id = tree.descendant_id
         JOIN systems AS root ON root.id = tree.root_id
         LEFT JOIN regions AS region ON region.id = release.region_id
         LEFT JOIN collection_entries AS owned
             ON owned.catalogue_release_id = release.id
             AND owned.system_id = release.system_id
-            AND owned.region_id IS NOT DISTINCT FROM release.region_id
+            AND owned.region_id IS NOT DISTINCT FROM catalogue_release.region_id
         GROUP BY tree.root_id, root.name, release.region_id, region.name
         ORDER BY root.name, region.name NULLS FIRST
     """)
