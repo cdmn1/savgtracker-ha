@@ -8,7 +8,8 @@
 - Extracts available title, description, cover image URL, product code, barcode, release year and publisher metadata from Open Graph and JSON-LD.
 - Shows an editable preview and requires explicit confirmation before creating a collection entry.
 - Records the source URL and optional cover-art reference; personal copy data, purchase information, contents and PriceCharting status remain untouched.
-- If VGCollect declines a request or metadata is unavailable, the workflow reports the issue and leaves manual entry available. It does not bypass access controls.
+- VGCollect retrieval is disabled by default until its automated-access terms are confirmed; manual entry remains available. The integration never bypasses access controls.
+- When enabled, platform and region hints are inferred from structured metadata and common title suffixes (EU/PAL, JPN/NTSC-J, US/NTSC-U), but remain editable in the preview.
 
 ### Data and upgrade notes
 - Additive feature only. No database schema changes or data migrations; existing collection data remains in persistent `/data`.
