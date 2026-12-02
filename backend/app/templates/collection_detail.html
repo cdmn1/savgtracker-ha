@@ -30,12 +30,13 @@
     {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
   </section>
   <section class="panel">
+    {% set content_labels = {"box": "Box", "manual": "Manual", "manual_pt": "Manual PT", "obi": "OBI", "media": "Media", "sleeve": "Sleeve", "registration_card": "Registration Card", "flyer_catalog": "Flyer/Catalog"} %}
     <h2>Physical contents</h2>
     {% if visible_contents %}
       <dl class="contents-list">
         {% for content in visible_contents %}
           <div>
-            <dt>{{ content.component_key.replace("_", " ")|title }}</dt>
+            <dt>{{ content_labels.get(content.component_key, content.component_key) }}</dt>
             <dd><span class="status status-{{ content.status.value }}">{{ content.status.value|upper }}</span></dd>
             {% if content.status.value == "yes" and content.description %}
               <p class="content-description">{{ content.description }}</p>
@@ -55,7 +56,7 @@
     <div class="contents-editor">
       {% for content in content_fields %}
         <div class="content-edit-row">
-          <label>{{ content.component_key.replace("_", " ")|title }}
+          <label>{{ content_labels.get(content.component_key, content.component_key) }}
             <select name="{{ content.component_key }}" data-status-select>
               {% for status in statuses %}
                 <option value="{{ status.value }}" {% if content.status == status %}selected{% endif %}>{{ status.value|upper }}</option>
