@@ -11,6 +11,13 @@
 </section>
 <form class="search-bar" method="get" action="/collection">
   <input type="search" name="q" value="{{ search }}" placeholder="Search title, friendly name, product code or barcode">
+  <select name="audit" aria-label="Audit filter">
+    <option value="all" {% if audit_filter == "all" %}selected{% endif %}>All audit dates</option>
+    <option value="never" {% if audit_filter == "never" %}selected{% endif %}>Never audited</option>
+    <option value="over_6_months" {% if audit_filter == "over_6_months" %}selected{% endif %}>More than 6 months</option>
+    <option value="over_12_months" {% if audit_filter == "over_12_months" %}selected{% endif %}>More than 12 months</option>
+    <option value="recent" {% if audit_filter == "recent" %}selected{% endif %}>Audited in last 6 months</option>
+  </select>
   <button class="button secondary" type="submit">Search</button>
   {% if search %}<a class="text-link" href="/collection">Clear</a>{% endif %}
 </form>
