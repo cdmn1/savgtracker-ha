@@ -47,3 +47,26 @@ jobs:
         run: alembic -c alembic.ini upgrade head
       - name: Run tests
         run: pytest
+
+      - name: Build application image
+        run: docker build -t savgtracker:test -f backend/Dockerfile ..
+
+      - name: Smoke-test application image
+        run: |
+          docker run -d --name savgtracker-test --network host \
+            -e SAVGTRACKER_DATABASE_URL="$SAVGTRACKER_DATABASE_URL" \
+            savgtracker:test
+          trap 'docker rm -f savgtracker-test >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/ready >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs savgtracker-test
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Collection overview"
