@@ -49,7 +49,7 @@ jobs:
         run: pytest
 
       - name: Build application image
-        run: docker build -t savgtracker:test -f backend/Dockerfile ..
+        run: docker build -t savgtracker:test -f Dockerfile ..
 
       - name: Smoke-test application image
         run: |
