@@ -32,12 +32,21 @@ CREATE TABLE systems (
     sort_order      INTEGER NOT NULL DEFAULT 0,
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT systems_code_parent_unique UNIQUE NULLS NOT DISTINCT (parent_id, code)
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE UNIQUE INDEX uq_systems_parent_code
+    ON systems(parent_id, code) WHERE code IS NOT NULL;
 
 CREATE INDEX idx_systems_parent_sort ON systems(parent_id, sort_order, name);
 CREATE INDEX idx_systems_region ON systems(region_id);
+
+INSERT INTO regions(code, name, sort_order) VALUES
+    ('PAL', 'PAL', 10),
+    ('NTSC-J', 'NTSC-J', 20),
+    ('NTSC-U', 'NTSC-U', 30),
+    ('WORLD', 'World', 40),
+    ('OTHER', 'Other / Unknown', 90);
 
 CREATE TABLE media_formats (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -48,6 +57,16 @@ CREATE TABLE media_formats (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+INSERT INTO media_formats(code, name, sort_order) VALUES
+    ('CD', 'CD', 10),
+    ('DVD', 'DVD', 20),
+    ('BLURAY', 'Blu-ray', 30),
+    ('CARTRIDGE', 'Cartridge', 40),
+    ('FLOPPY', 'Floppy Disk', 50),
+    ('CASSETTE', 'Cassette', 60),
+    ('DIGITAL', 'Digital', 70),
+    ('OTHER', 'Other', 90);
 
 CREATE TABLE item_types (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -62,6 +81,29 @@ CREATE TABLE item_types (
 );
 
 CREATE INDEX idx_item_types_parent_sort ON item_types(parent_id, sort_order, name);
+
+INSERT INTO item_types(id, parent_id, code, name, sort_order) VALUES
+    ('10000000-0000-4000-8000-000000000001', NULL, 'SOFTWARE', 'Software', 10),
+    ('10000000-0000-4000-8000-000000000002', NULL, 'HARDWARE', 'Hardware', 20);
+
+INSERT INTO item_types(parent_id, code, name, sort_order)
+SELECT root.id, child.code, child.name, child.sort_order
+FROM item_types root
+CROSS JOIN (VALUES
+    ('SOFTWARE', 'BUNDLE', 'Bundle', 10),
+    ('SOFTWARE', 'OTHER', 'Other', 90),
+    ('HARDWARE', 'CONSOLE', 'Console', 10),
+    ('HARDWARE', 'ARCADE_BOARD', 'Arcade Board', 20),
+    ('HARDWARE', 'PERIPHERAL_CONTROLLER', 'Peripheral — Controller', 30),
+    ('HARDWARE', 'PERIPHERAL_MEMORY_CARD', 'Peripheral — Memory Card', 40),
+    ('HARDWARE', 'PERIPHERAL_LIGHT_GUN', 'Peripheral — Light Gun', 50),
+    ('HARDWARE', 'PERIPHERAL_STEERING_WHEEL', 'Peripheral — Steering Wheel', 60),
+    ('HARDWARE', 'PERIPHERAL_ADAPTER', 'Peripheral — Adapter', 70),
+    ('HARDWARE', 'PERIPHERAL_OTHER', 'Peripheral — Other', 80),
+    ('HARDWARE', 'ACCESSORY', 'Accessory', 90),
+    ('HARDWARE', 'OTHER', 'Other', 100)
+) AS child(parent_code, code, name, sort_order)
+WHERE root.code = child.parent_code AND root.parent_id IS NULL;
 
 CREATE TABLE source_providers (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -264,6 +306,9 @@ CREATE TRIGGER item_types_prevent_cycle
 CREATE FUNCTION enforce_entry_relationship_root() RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.related_entry_id IS NOT NULL THEN
+        IF EXISTS (SELECT 1 FROM collection_entries WHERE related_entry_id = NEW.id) THEN
+            RAISE EXCEPTION 'An entry with related children cannot become a child entry';
+        END IF;
         IF EXISTS (
             SELECT 1 FROM collection_entries
             WHERE id = NEW.related_entry_id AND related_entry_id IS NOT NULL
