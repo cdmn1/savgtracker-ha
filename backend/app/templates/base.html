@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% set ingress_root = request.scope.get('root_path', '')|trim('/') %}
-  <base href="/{{ ingress_root }}/">
+  {% if ingress_root %}<base href="/{{ ingress_root }}/">{% else %}<base href="/">{% endif %}
   <meta name="theme-color" content="#111827">
   <title>{% block title %}SAVG Tracker{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
