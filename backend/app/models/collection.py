@@ -82,8 +82,9 @@ class CollectionEntry(Base):
     region_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("regions.id", ondelete="RESTRICT"), nullable=True
     )
+    # The catalogue table is mapped in a later module; the database FK remains authoritative.
     catalogue_release_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("catalogue_releases.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     related_entry_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("collection_entries.id", ondelete="RESTRICT"), nullable=True
