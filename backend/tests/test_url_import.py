@@ -50,3 +50,25 @@ def test_parse_open_graph_and_jsonld_metadata() -> None:
     assert parsed["system_name"] == "Sega Mega CD"
     assert parsed["region_code"] == "PAL"
     assert parsed["image_url"] == "https://cdn.example/cover.jpg"
+
+
+def test_parse_vgcollect_release_date_from_visible_field_and_meta() -> None:
+    html = """
+    <html><head>
+      <meta property="og:title" content="Panzer Dragoon Saga">
+      <meta itemprop="releaseDate" content="1998-01-29">
+    </head><body>
+      <table><tr><th>Release Date</th><td>January 29, 1998</td></tr></table>
+    </body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/123", "123")
+    assert parsed["release_year"] == "1998"
+
+
+def test_parse_vgcollect_release_date_from_table_without_jsonld() -> None:
+    html = """
+    <html><head><title>Test Game</title></head>
+    <body><table><tr><td>Release Date:</td><td>1996</td></tr></table></body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/124", "124")
+    assert parsed["release_year"] == "1996"
