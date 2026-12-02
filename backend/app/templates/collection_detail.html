@@ -164,6 +164,26 @@
     <div class="form-actions"><button class="button" type="submit">Save contents</button></div>
   </form>
 </section>
+
+<section class="panel section">
+  <h2>Audit history</h2>
+  <p>Last audited: <strong>{{ entry.last_audited_at or "Never" }}</strong></p>
+  <form method="post" action="/collection/{{ entry.id }}/audit">
+    <label>Audit notes<textarea name="notes" rows="2" placeholder="Optional notes about this inspection"></textarea></label>
+    <div class="form-actions"><button class="button" type="submit">Record audit today</button></div>
+  </form>
+  {% if entry.audits %}
+    <div class="audit-history">
+      {% for audit in entry.audits %}
+        <div class="audit-row">
+          <strong>{{ audit.audited_at.strftime("%Y-%m-%d %H:%M") }}</strong>
+          {% if audit.notes %}<p>{{ audit.notes }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
 <section class="panel section">
   <h2>PriceCharting tracking</h2>
   <p>Status: <span class="status status-{{ entry.pricecharting_status.value }}">{{ entry.pricecharting_status.value|upper }}</span></p>
