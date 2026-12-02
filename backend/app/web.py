@@ -159,7 +159,10 @@ async def taxonomy_create(
         await session.commit()
     except SQLAlchemyError as exc:
         await session.rollback()
-        raise HTTPException(status_code=409, detail="Taxonomy value conflicts with existing data") from exc
+        raise HTTPException(
+            status_code=409,
+            detail="Taxonomy value conflicts with existing data",
+        ) from exc
     return RedirectResponse("/taxonomy", status_code=303)
 
 
