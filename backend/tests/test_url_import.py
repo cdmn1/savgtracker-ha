@@ -47,4 +47,6 @@ def test_parse_open_graph_and_jsonld_metadata() -> None:
     assert parsed["barcode"] == "3455192256440"
     assert parsed["release_year"] == "1994"
     assert parsed["publisher"] == "Virgin"
+    assert parsed["system_name"] == "Sega Mega CD"
+    assert parsed["region_code"] == "PAL"
     assert parsed["image_url"] == "https://cdn.example/cover.jpg"
