@@ -1,74 +1,79 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · SAVG Tracker{% endblock %}
+{% block title %}Overview · SAVG Tracker{% endblock %}
+{% block section_name %}Overview{% endblock %}
 {% block content %}
 <section class="page-heading">
   <div>
-    <p class="eyebrow">YOUR COLLECTION</p>
-    <h1>Collection overview</h1>
-    <p class="muted">Track physical releases, individual copies and hardware.</p>
+    <p class="eyebrow">COLLECTION DASHBOARD</p>
+    <h1>Your collection, at a glance.</h1>
+    <p class="muted">A clear view of your physical games, hardware and collection upkeep.</p>
   </div>
-  <a class="button" href="collection/new">Add an item</a>
+  <a class="button" href="collection/new">＋ Add to collection</a>
 </section>
-<section class="stats-grid">
+
+<section class="stats-grid" aria-label="Collection statistics">
   <article class="stat-card">
-    <span class="muted">Physical items</span>
+    <span>PHYSICAL ITEMS</span>
     <strong>{{ entry_count }}</strong>
-    <a href="collection">Browse collection</a>
+    <a href="collection">Explore your collection →</a>
   </article>
   <article class="stat-card">
-    <span class="muted">Physical contents completeness</span>
+    <span>CONTENTS COMPLETENESS</span>
     <strong>{% if physical_completeness is not none %}{{ physical_completeness }}%{% else %}—{% endif %}</strong>
-    <small>{{ content_yes }} Yes out of {{ content_total }} applicable fields</small>
-    <small class="muted">N/A fields excluded</small>
+    <small>{{ content_yes }} complete fields / {{ content_total }} applicable</small>
+    <small>N/A fields excluded</small>
   </article>
   <article class="stat-card">
-    <span class="muted">PriceCharting tracking coverage</span>
+    <span>PRICECHARTING TRACKING</span>
     <strong>{% if tracking_coverage is not none %}{{ tracking_coverage }}%{% else %}—{% endif %}</strong>
-    <small>{{ tracked_yes }} tracked out of {{ tracking_total }} applicable items</small>
-    <small class="muted">N/A items excluded</small>
+    <small>{{ tracked_yes }} tracked / {{ tracking_total }} applicable items</small>
+    <small>Tracking status only · no valuations</small>
   </article>
   <article class="stat-card">
-    <span class="muted">Audit attention</span>
+    <span>NEEDS AN AUDIT</span>
     <strong>{{ never_audited + over_six_months }}</strong>
     <small>{{ never_audited }} never audited</small>
-    <small>{{ over_six_months }} last audited more than 6 months ago</small>
+    <small>{{ over_six_months }} last checked over 6 months ago</small>
   </article>
 </section>
+
 <section class="section">
   <div class="section-heading">
-    <h2>Catalogue checklist coverage</h2>
-    <a href="taxonomy">Manage systems and regions</a>
+    <div><p class="eyebrow">CATALOGUE</p><h2>Release checklist</h2></div>
+    <a href="taxonomy">Manage systems & regions →</a>
   </div>
   {% if catalogue_rows %}
     <div class="table-wrap">
       <table>
-        <thead><tr><th>System</th><th>Region</th><th>Catalogue releases</th><th>Owned</th><th>Missing</th><th>Coverage</th></tr></thead>
+        <thead><tr><th>System</th><th>Region</th><th>Catalogue</th><th>Owned</th><th>Missing</th><th>Coverage</th></tr></thead>
         <tbody>
           {% for row in catalogue_rows %}
             <tr>
-              <td>{{ row.system_name }}</td>
+              <td><strong>{{ row.system_name }}</strong></td>
               <td>{{ row.region_name or "Unspecified" }}</td>
               <td>{{ row.catalogue_total }}</td>
               <td>{{ row.owned_total }}</td>
               <td>{{ row.missing_total }}</td>
-              <td>{{ row.coverage }}%</td>
+              <td><span class="status {% if row.coverage >= 75 %}status-yes{% endif %}">{{ row.coverage }}%</span></td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <p class="hint">Parent systems aggregate their child systems. Regional coverage is kept separate.</p>
+    <p class="hint">Parent systems aggregate child systems. Regional coverage remains separate.</p>
   {% else %}
     <div class="empty-state">
-      <h3>No catalogue checklist data yet</h3>
-      <p class="muted">Catalogue coverage appears once catalogue releases have been added and linked to owned copies.</p>
+      <h3>No catalogue checklist yet</h3>
+      <p>Once catalogue releases are added, this area will show owned and missing releases by system and region.</p>
+      <a class="button secondary" href="taxonomy">Set up systems and regions</a>
     </div>
   {% endif %}
 </section>
+
 <section class="section">
   <div class="section-heading">
-    <h2>Recently added</h2>
-    <a href="collection">View all</a>
+    <div><p class="eyebrow">LATEST ADDITIONS</p><h2>Recently added</h2></div>
+    <a href="collection">View full collection →</a>
   </div>
   {% if recent_entries %}
     <div class="entry-list">
@@ -79,15 +84,15 @@
             <strong>{{ entry.display_name }}</strong>
             {% if entry.friendly_name %}<small>{{ entry.friendly_name }}</small>{% endif %}
           </span>
-          <span class="row-arrow">›</span>
+          <span class="row-arrow">↗</span>
         </a>
       {% endfor %}
     </div>
   {% else %}
     <div class="empty-state">
-      <h3>Your collection is empty</h3>
-      <p class="muted">Add your first physical game, console or peripheral.</p>
-      <a class="button" href="collection/new">Add first item</a>
+      <h3>Your collection starts here</h3>
+      <p>Add your first physical game, console, arcade board or peripheral.</p>
+      <a class="button" href="collection/new">＋ Add your first item</a>
     </div>
   {% endif %}
 </section>
