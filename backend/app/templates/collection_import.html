@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Add by link · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">COLLECTION INTAKE</p>
+    <h1>Add by link</h1>
+    <p class="muted">Paste one VGCollect item page. SAVG Tracker reads that page only and shows an editable preview before saving.</p>
+  </div>
+</section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<form class="form-card" method="post" action="collection/import/preview">
+  <section class="form-section">
+    <h2>Source page</h2>
+    <label class="wide">VGCollect item URL
+      <input type="url" name="source_url" required autofocus placeholder="https://www.vgcollect.com/item/79297">
+    </label>
+    <p class="muted">Only direct HTTPS links to individual VGCollect item pages are supported. One request per submission; no crawling, login, or anti-bot bypass.</p>
+  </section>
+  <div class="form-actions">
+    <a class="button secondary" href="collection/new">Manual entry</a>
+    <button class="button" type="submit">Fetch preview</button>
+  </div>
+</form>
+{% endblock %}
