@@ -1,7 +1,7 @@
+import uuid
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.session import get_session
-from app.models.collection import CollectionEntry, ContentStatus, EntryContent, TrackerStatus
+from app.models.collection import CollectionEntry, ContentStatus, TrackerStatus
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
 
 BASE_DIR = Path(__file__).resolve().parent
