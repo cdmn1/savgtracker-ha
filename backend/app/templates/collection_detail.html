@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ entry.display_name }} · SAVG Tracker{% endblock %}
 {% block content %}
-<div class="breadcrumbs"><a href="/collection">Collection</a><span>›</span><span>#{{ entry.entry_number }}</span></div>
+<div class="breadcrumbs"><a href="collection">Collection</a><span>›</span><span>#{{ entry.entry_number }}</span></div>
 <section class="page-heading">
   <div>
     <p class="eyebrow">ITEM #{{ entry.entry_number }}</p>
     <h1>{{ entry.display_name }}</h1>
     {% if entry.friendly_name %}<p class="muted">{{ entry.friendly_name }}</p>{% endif %}
   </div>
-  <a class="button secondary" href="/collection">Back to collection</a>
+  <a class="button secondary" href="collection">Back to collection</a>
 </section>
 <div class="detail-grid">
   <section class="panel">
@@ -35,10 +35,10 @@
     {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
     {% if entry.related_entry %}
       <h3>Linked release</h3>
-      <p>{{ entry.relationship_kind.value|title }} of <a href="/collection/{{ entry.related_entry.id }}">{{ entry.related_entry.display_name }}</a></p>
+      <p>{{ entry.relationship_kind.value|title }} of <a href="collection/{{ entry.related_entry.id }}">{{ entry.related_entry.display_name }}</a></p>
     {% elif entry.related_entries %}
       <h3>Linked copies and variants</h3>
-      <ul>{% for linked in entry.related_entries %}<li><a href="/collection/{{ linked.id }}">#{{ linked.entry_number }} · {{ linked.display_name }} ({{ linked.relationship_kind.value }})</a></li>{% endfor %}</ul>
+      <ul>{% for linked in entry.related_entries %}<li><a href="collection/{{ linked.id }}">#{{ linked.entry_number }} · {{ linked.display_name }} ({{ linked.relationship_kind.value }})</a></li>{% endfor %}</ul>
     {% endif %}
   </section>
   <section class="panel">
@@ -66,7 +66,7 @@
 <section class="panel section">
   <h2>Edit item details</h2>
   {% set selected_media_ids = entry.media_formats|map(attribute="id")|list %}
-  <form method="post" action="/collection/{{ entry.id }}/details">
+  <form method="post" action="collection/{{ entry.id }}/details">
     <div class="form-grid">
       <label class="wide">Main display name<input name="display_name" value="{{ entry.display_name }}" required></label>
       <label class="wide">Friendly name / alias<input name="friendly_name" value="{{ entry.friendly_name or '' }}"></label>
@@ -142,7 +142,7 @@
 
 <section class="panel section">
   <h2>Edit physical contents</h2>
-  <form method="post" action="/collection/{{ entry.id }}/contents">
+  <form method="post" action="collection/{{ entry.id }}/contents">
     <div class="contents-editor">
       {% for content in content_fields %}
         <div class="content-edit-row">
@@ -168,7 +168,7 @@
 <section class="panel section">
   <h2>Audit history</h2>
   <p>Last audited: <strong>{{ entry.last_audited_at or "Never" }}</strong></p>
-  <form method="post" action="/collection/{{ entry.id }}/audit">
+  <form method="post" action="collection/{{ entry.id }}/audit">
     <label>Audit notes<textarea name="notes" rows="2" placeholder="Optional notes about this inspection"></textarea></label>
     <div class="form-actions"><button class="button" type="submit">Record audit today</button></div>
   </form>
@@ -190,7 +190,7 @@
   {% if entry.pricecharting_status.value == "yes" and entry.pricecharting_url %}
     <p><a href="{{ entry.pricecharting_url }}" target="_blank" rel="noopener noreferrer">Open PriceCharting reference</a></p>
   {% endif %}
-  <form class="inline-form" method="post" action="/collection/{{ entry.id }}/tracking">
+  <form class="inline-form" method="post" action="collection/{{ entry.id }}/tracking">
     <label>Status
       <select name="pricecharting_status" data-tracking-status>
         {% for status in statuses %}
