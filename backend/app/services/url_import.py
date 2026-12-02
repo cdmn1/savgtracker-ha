@@ -165,7 +165,7 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
     platform = first(product.get("gamePlatform"), product.get("operatingSystem"))
     region_code = None
     if title:
-        suffix = re.search(r"\\s+-\\s+(.+?)\\s+\\[([^\\]]+)\\]\\s*$", title)
+        suffix = re.search(r"\s+-\s+(.+?)\s+\[([^\]]+)\]\s*$", title)
         if suffix:
             platform = platform or suffix.group(1).strip()
             region_code = suffix.group(2).strip().upper()
