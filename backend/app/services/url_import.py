@@ -162,6 +162,19 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
     year_match = re.search(r"\b(19[5-9]\d|20\d\d|21\d\d)\b", release_date or "")
     brand = product.get("brand") or product.get("publisher")
     publisher = first(brand)
+    platform = first(product.get("gamePlatform"), product.get("operatingSystem"))
+    region_code = None
+    if title:
+        suffix = re.search(r"\\s+-\\s+(.+?)\\s+\\[([^\\]]+)\\]\\s*$", title)
+        if suffix:
+            platform = platform or suffix.group(1).strip()
+            region_code = suffix.group(2).strip().upper()
+    region_aliases = {
+        "EU": "PAL", "EUR": "PAL", "PAL": "PAL",
+        "JP": "NTSC-J", "JPN": "NTSC-J", "NTSC-J": "NTSC-J",
+        "US": "NTSC-U", "USA": "NTSC-U", "NTSC-U": "NTSC-U",
+    }
+    region_code = region_aliases.get(region_code or "", region_code)
     return {
         "source_url": source_url,
         "source_record_key": record_key,
@@ -175,6 +188,8 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
         ),
         "release_year": year_match.group(1) if year_match else None,
         "publisher": publisher,
+        "system_name": platform,
+        "region_code": region_code,
     }
 
 
