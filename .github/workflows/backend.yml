@@ -69,5 +69,9 @@ jobs:
             docker logs savgtracker-test
             exit 1
           fi
-          curl -fsS http://127.0.0.1:8000/ | grep -q "Collection overview"
+          PAGE="$(curl -fsS http://127.0.0.1:8000/)"
+          echo "$PAGE" | grep -q "Your collection, at a glance."
+          echo "$PAGE" | grep -q '<base href="/">'
+          echo "$PAGE" | grep -q 'href="static/app.css?v=0.1.4"'
+          curl -fsS http://127.0.0.1:8000/static/app.css | grep -q -- "--bg:"
           curl -fsS http://127.0.0.1:8000/collection | grep -q "Collection"
