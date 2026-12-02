@@ -15,7 +15,13 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.db.session import get_session
-from app.models.collection import AuditEvent, CollectionEntry, ContentStatus, RelationshipKind, TrackerStatus
+from app.models.collection import (
+    AuditEvent,
+    CollectionEntry,
+    ContentStatus,
+    RelationshipKind,
+    TrackerStatus,
+)
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
 
 BASE_DIR = Path(__file__).resolve().parent
