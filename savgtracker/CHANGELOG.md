@@ -2,6 +2,15 @@
 
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
+## [0.1.2] - 2026-12-02
+
+### Fixed
+- Fixed stylesheet and JavaScript asset URL generation to use the Home Assistant Ingress root path explicitly. This prevents the interface from falling back to unstyled browser-default HTML when assets are requested through Ingress.
+- Added a release smoke-test check that confirms the built app serves its CSS stylesheet.
+
+### Data and upgrade notes
+- Existing collection data remains in the persistent `/data` directory. No database reset or data migration is required for this change.
+
 ## [0.1.1] - 2026-12-02
 
 ### Fixed
