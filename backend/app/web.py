@@ -444,7 +444,10 @@ async def collection_create(
         media_format_id = optional_uuid(form.get("media_format_id"))
         if media_format_id:
             media_format = await session.scalar(
-                select(MediaFormat).where(MediaFormat.id == media_format_id, MediaFormat.is_active.is_(True))
+                select(MediaFormat).where(
+                    MediaFormat.id == media_format_id,
+                    MediaFormat.is_active.is_(True),
+                )
             )
             if media_format is None:
                 raise ValueError("Choose an active media format")
@@ -798,7 +801,10 @@ async def collection_update_details(
         if media_format_id:
             media_format = await session.get(MediaFormat, media_format_id)
             if media_format is None:
-                raise HTTPException(status_code=400, detail="Selected media format no longer exists")
+                raise HTTPException(
+                    status_code=400,
+                    detail="Selected media format no longer exists",
+                )
             entry.media_formats = [media_format]
         else:
             entry.media_formats = []
