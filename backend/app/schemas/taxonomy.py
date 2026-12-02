@@ -17,6 +17,10 @@ class TaxonomyRead(BaseModel):
     updated_at: datetime
 
 
+class RegionRead(TaxonomyRead):
+    pass
+
+
 class RegionCreate(BaseModel):
     code: str = Field(min_length=1, max_length=32)
     name: str = Field(min_length=1, max_length=100)
