@@ -7,13 +7,13 @@
     <h1>Collection overview</h1>
     <p class="muted">Track physical releases, individual copies and hardware.</p>
   </div>
-  <a class="button" href="/collection/new">Add an item</a>
+  <a class="button" href="collection/new">Add an item</a>
 </section>
 <section class="stats-grid">
   <article class="stat-card">
     <span class="muted">Physical items</span>
     <strong>{{ entry_count }}</strong>
-    <a href="/collection">Browse collection</a>
+    <a href="collection">Browse collection</a>
   </article>
   <article class="stat-card">
     <span class="muted">Physical contents completeness</span>
@@ -37,7 +37,7 @@
 <section class="section">
   <div class="section-heading">
     <h2>Catalogue checklist coverage</h2>
-    <a href="/taxonomy">Manage systems and regions</a>
+    <a href="taxonomy">Manage systems and regions</a>
   </div>
   {% if catalogue_rows %}
     <div class="table-wrap">
@@ -68,12 +68,12 @@
 <section class="section">
   <div class="section-heading">
     <h2>Recently added</h2>
-    <a href="/collection">View all</a>
+    <a href="collection">View all</a>
   </div>
   {% if recent_entries %}
     <div class="entry-list">
       {% for entry in recent_entries %}
-        <a class="entry-row" href="/collection/{{ entry.id }}">
+        <a class="entry-row" href="collection/{{ entry.id }}">
           <span class="entry-number">#{{ entry.entry_number }}</span>
           <span class="entry-title">
             <strong>{{ entry.display_name }}</strong>
@@ -87,7 +87,7 @@
     <div class="empty-state">
       <h3>Your collection is empty</h3>
       <p class="muted">Add your first physical game, console or peripheral.</p>
-      <a class="button" href="/collection/new">Add first item</a>
+      <a class="button" href="collection/new">Add first item</a>
     </div>
   {% endif %}
 </section>
