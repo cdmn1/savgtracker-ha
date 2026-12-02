@@ -7,7 +7,8 @@ from app.api.collection import router as collection_router
 from app.api.taxonomy import router as taxonomy_router
 from app.core.config import get_settings
 from app.db.session import engine
-from app.web import STATIC_DIR, router as web_router
+from app.web import STATIC_DIR
+from app.web import router as web_router
 
 settings = get_settings()
 
