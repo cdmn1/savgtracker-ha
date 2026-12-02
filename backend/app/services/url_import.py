@@ -66,6 +66,12 @@ class _MetadataParser(HTMLParser):
         self.in_title = False
         self.in_jsonld = False
         self.jsonld_parts: list[str] = []
+        self.table_cells: list[str] = []
+        self.current_row: list[str] = []
+        self.in_cell = False
+        self.cell_parts: list[str] = []
+        self.label_values: dict[str, str] = {}
+        self.definition_label: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key.lower(): value for key, value in attrs if value is not None}
@@ -76,13 +82,44 @@ class _MetadataParser(HTMLParser):
                 self.meta[key.lower()] = content.strip()
         elif tag.lower() == "title":
             self.in_title = True
+        elif tag.lower() == "tr":
+            self.current_row = []
+        elif tag.lower() in {"td", "th"}:
+            self.in_cell = True
+            self.cell_parts = []
+        elif tag.lower() == "dt":
+            self.definition_label = ""
+            self.in_cell = True
+            self.cell_parts = []
+        elif tag.lower() == "dd" and self.definition_label:
+            self.in_cell = True
+            self.cell_parts = []
         elif tag.lower() == "script" and values.get("type", "").lower() == "application/ld+json":
             self.in_jsonld = True
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.lower() == "title":
+        tag = tag.lower()
+        if tag == "title":
             self.in_title = False
-        elif tag.lower() == "script":
+        elif tag in {"td", "th"}:
+            value = " ".join(" ".join(self.cell_parts).split())
+            self.current_row.append(value)
+            self.in_cell = False
+            if tag == "th" and value:
+                self.definition_label = value.casefold()
+        elif tag == "tr":
+            if len(self.current_row) >= 2:
+                self.label_values[self.current_row[0].rstrip(":").casefold()] = self.current_row[1]
+            self.current_row = []
+        elif tag == "dt":
+            self.definition_label = " ".join(" ".join(self.cell_parts).split()).rstrip(":").casefold()
+            self.in_cell = False
+        elif tag == "dd":
+            value = " ".join(" ".join(self.cell_parts).split())
+            if self.definition_label and value:
+                self.label_values[self.definition_label] = value
+            self.in_cell = False
+        elif tag == "script":
             self.in_jsonld = False
 
     def handle_data(self, data: str) -> None:
@@ -90,6 +127,8 @@ class _MetadataParser(HTMLParser):
             self.title_parts.append(data)
         if self.in_jsonld:
             self.jsonld_parts.append(data)
+        if self.in_cell:
+            self.cell_parts.append(data)
 
 
 def _jsonld_product(parts: list[str]) -> dict:
@@ -158,7 +197,16 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
         parser.meta.get("description"),
         product.get("description"),
     )
-    release_date = first(product.get("datePublished"), product.get("releaseDate"))
+    release_date = first(
+        parser.meta.get("product:release_date"),
+        parser.meta.get("release_date"),
+        parser.meta.get("releasedate"),
+        parser.meta.get("datepublished"),
+        product.get("datePublished"),
+        product.get("releaseDate"),
+        parser.label_values.get("release date"),
+        parser.label_values.get("released"),
+    )
     year_match = re.search(r"\b(19[5-9]\d|20\d\d|21\d\d)\b", release_date or "")
     brand = product.get("brand") or product.get("publisher")
     publisher = first(brand)
