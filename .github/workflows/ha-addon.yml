@@ -29,9 +29,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Read app version
+        id: version
         run: |
           APP_VERSION="$(python -c 'import re; from pathlib import Path; text=Path("savgtracker/config.yaml").read_text(); match=re.search(r"^version:\s*[\"\x27]?([^\s\"\x27]+)", text, re.M); assert match, "Could not read app version"; print(match.group(1))')"
-          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "Building SAVG Tracker version $APP_VERSION"
 
       - name: Set up Docker Buildx
@@ -53,7 +54,7 @@ jobs:
           push: true
           build-args: |
             BUILD_ARCH=amd64
-            BUILD_VERSION=${{ env.APP_VERSION }}
+            BUILD_VERSION=${{ steps.version.outputs.app_version }}
           tags: |
             ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
             ${{ env.IMAGE_NAME }}:latest
