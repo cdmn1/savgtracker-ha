@@ -19,7 +19,6 @@ permissions:
   packages: write
 
 env:
-  APP_VERSION: "0.1.0"
   IMAGE_NAME: ghcr.io/cdmn1/savgtracker-ha-amd64
 
 jobs:
@@ -28,6 +27,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Read app version
+        run: |
+          APP_VERSION="$(python -c 'import re; from pathlib import Path; text=Path("savgtracker/config.yaml").read_text(); match=re.search(r"^version:\s*[\"\x27]?([^\s\"\x27]+)", text, re.M); assert match, "Could not read app version"; print(match.group(1))')"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "Building SAVG Tracker version $APP_VERSION"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -62,9 +67,9 @@ jobs:
 
       - name: Smoke-test Home Assistant app container
         run: |
-          docker run -d --name savgtracker-ha-smoke -p 18000:8000 \
-            -e SAVGTRACKER_INGRESS_ONLY=false \
-            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \
+          docker run -d --name savgtracker-ha-smoke -p 18000:8000 \\
+            -e SAVGTRACKER_INGRESS_ONLY=false \\
+            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \\
             ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
           trap 'docker rm -f savgtracker-ha-smoke >/dev/null 2>&1 || true' EXIT
           ready=0
