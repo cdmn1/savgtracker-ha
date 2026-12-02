@@ -15,6 +15,55 @@
     <strong>{{ entry_count }}</strong>
     <a href="/collection">Browse collection</a>
   </article>
+  <article class="stat-card">
+    <span class="muted">Physical contents completeness</span>
+    <strong>{% if physical_completeness is not none %}{{ physical_completeness }}%{% else %}—{% endif %}</strong>
+    <small>{{ content_yes }} Yes out of {{ content_total }} applicable fields</small>
+    <small class="muted">N/A fields excluded</small>
+  </article>
+  <article class="stat-card">
+    <span class="muted">PriceCharting tracking coverage</span>
+    <strong>{% if tracking_coverage is not none %}{{ tracking_coverage }}%{% else %}—{% endif %}</strong>
+    <small>{{ tracked_yes }} tracked out of {{ tracking_total }} applicable items</small>
+    <small class="muted">N/A items excluded</small>
+  </article>
+  <article class="stat-card">
+    <span class="muted">Audit attention</span>
+    <strong>{{ never_audited + over_six_months }}</strong>
+    <small>{{ never_audited }} never audited</small>
+    <small>{{ over_six_months }} last audited more than 6 months ago</small>
+  </article>
+</section>
+<section class="section">
+  <div class="section-heading">
+    <h2>Catalogue checklist coverage</h2>
+    <a href="/taxonomy">Manage systems and regions</a>
+  </div>
+  {% if catalogue_rows %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>System</th><th>Region</th><th>Catalogue releases</th><th>Owned</th><th>Missing</th><th>Coverage</th></tr></thead>
+        <tbody>
+          {% for row in catalogue_rows %}
+            <tr>
+              <td>{{ row.system_name }}</td>
+              <td>{{ row.region_name or "Unspecified" }}</td>
+              <td>{{ row.catalogue_total }}</td>
+              <td>{{ row.owned_total }}</td>
+              <td>{{ row.missing_total }}</td>
+              <td>{{ row.coverage }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Parent systems aggregate their child systems. Regional coverage is kept separate.</p>
+  {% else %}
+    <div class="empty-state">
+      <h3>No catalogue checklist data yet</h3>
+      <p class="muted">Catalogue coverage appears once catalogue releases have been added and linked to owned copies.</p>
+    </div>
+  {% endif %}
 </section>
 <section class="section">
   <div class="section-heading">
