@@ -54,12 +54,24 @@ async def taxonomy_context(session: AsyncSession) -> dict:
     systems = list((await session.scalars(
         select(System).where(System.is_active.is_(True)).order_by(System.sort_order, System.name)
     )).all())
-    item_types = list((await session.scalars(
-        select(ItemType).where(ItemType.is_active.is_(True)).order_by(ItemType.sort_order, ItemType.name)
-    )).all())
-    media_formats = list((await session.scalars(
-        select(MediaFormat).where(MediaFormat.is_active.is_(True)).order_by(MediaFormat.sort_order, MediaFormat.name)
-    )).all())
+    item_types = list(
+        (
+            await session.scalars(
+                select(ItemType)
+                .where(ItemType.is_active.is_(True))
+                .order_by(ItemType.sort_order, ItemType.name)
+            )
+        ).all()
+    )
+    media_formats = list(
+        (
+            await session.scalars(
+                select(MediaFormat)
+                .where(MediaFormat.is_active.is_(True))
+                .order_by(MediaFormat.sort_order, MediaFormat.name)
+            )
+        ).all()
+    )
     return {
         "regions": regions,
         "systems": systems,
@@ -136,6 +148,7 @@ async def collection_create(
         item_type_id = optional_uuid(form.get("item_type_id"))
         if item_type_id is None:
             raise ValueError("Choose an item type")
+        purchase_date_text = optional_text(form.get("purchase_date"))
         record = CollectionEntry(
             display_name=str(form.get("display_name", "")).strip(),
             friendly_name=optional_text(form.get("friendly_name")),
@@ -147,7 +160,9 @@ async def collection_create(
             release_year=optional_int(form.get("release_year")),
             purchase_price=optional_decimal(form.get("purchase_price")),
             purchase_currency=optional_text(form.get("purchase_currency")),
-            purchase_date=date.fromisoformat(str(form.get("purchase_date"))) if optional_text(form.get("purchase_date")) else None,
+            purchase_date=(
+                date.fromisoformat(purchase_date_text) if purchase_date_text else None
+            ),
             vendor=optional_text(form.get("vendor")),
             vendor_comments=optional_text(form.get("vendor_comments")),
             comments=optional_text(form.get("comments")),
