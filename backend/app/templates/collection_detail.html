@@ -72,7 +72,6 @@
 
 <section class="panel section">
   <h2>Edit item details</h2>
-  {% set selected_media_ids = entry.media_formats|map(attribute="id")|list %}
   <form method="post" action="collection/{{ entry.id }}/details">
     <div class="form-grid">
       <label class="wide">Main display name<input name="display_name" value="{{ entry.display_name }}" required></label>
@@ -110,11 +109,18 @@
       <label class="wide">Condition notes<textarea name="condition_notes" rows="2">{{ entry.condition_notes or '' }}</textarea></label>
     </div>
     <h3>Media formats</h3>
-    <div class="check-grid">
-      {% for media in media_formats %}
-        <label class="check-option"><input type="checkbox" name="media_format_ids" value="{{ media.id }}" {% if media.id in selected_media_ids %}checked{% endif %}> {{ media.name }}{% if not media.is_active %} (inactive){% endif %}</label>
-      {% endfor %}
-    </div>
+    <label>Media format
+      <select name="media_format_id">
+        {% if entry.media_formats|length > 1 %}
+          <option value="__keep__" selected>Keep existing multiple formats until changed</option>
+        {% else %}
+          <option value="">Not specified</option>
+        {% endif %}
+        {% for media in media_formats %}
+          <option value="{{ media.id }}" {% if entry.media_formats|length == 1 and entry.media_formats[0].id == media.id %}selected{% endif %}>{{ media.name }}{% if not media.is_active %} (inactive){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
     <h3>Acquisition</h3>
     <div class="form-grid">
       <label>Price paid<input type="number" name="purchase_price" min="0" step="0.01" value="{{ entry.purchase_price or '' }}"></label>
