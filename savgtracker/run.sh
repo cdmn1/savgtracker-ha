@@ -57,8 +57,7 @@ uvicorn app.main:app \
     --app-dir /opt/savgtracker \
     --host 0.0.0.0 \
     --port 8000 \
-    --proxy-headers \
-    --forwarded-allow-ips=172.30.32.2 &
+    &
 APP_PID=$!
 
 wait "$APP_PID"
