@@ -288,7 +288,7 @@ def test_vgcollect_provider_can_be_disabled_in_configuration(client, monkeypatch
         data={"source_url": "https://www.vgcollect.com/item/79297"},
     )
     assert response.status_code == 403
-    assert "provider configuration enables it" in response.text
+    assert "VGCollect link import is disabled in provider configuration" in response.text
 
 
 def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch) -> None:
