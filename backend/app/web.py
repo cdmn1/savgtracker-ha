@@ -441,11 +441,14 @@ async def collection_create(
             pricecharting_status=TrackerStatus(str(form.get("pricecharting_status", "na"))),
             pricecharting_url=optional_text(form.get("pricecharting_url")),
         )
-        media_ids = [uuid.UUID(value) for value in form.getlist("media_format_ids")]
-        if media_ids:
-            record.media_formats = list((await session.scalars(
-                select(MediaFormat).where(MediaFormat.id.in_(set(media_ids)))
-            )).all())
+        media_format_id = optional_uuid(form.get("media_format_id"))
+        if media_format_id:
+            media_format = await session.scalar(
+                select(MediaFormat).where(MediaFormat.id == media_format_id, MediaFormat.is_active.is_(True))
+            )
+            if media_format is None:
+                raise ValueError("Choose an active media format")
+            record.media_formats = [media_format]
         session.add(record)
         await session.commit()
         return RedirectResponse(f"/collection/{record.id}", status_code=303)
@@ -604,14 +607,14 @@ async def collection_import_confirm(
             publisher=optional_text(form.get("publisher")),
             description=optional_text(form.get("description")),
         )
-        media_ids = {uuid.UUID(value) for value in form.getlist("media_format_ids")}
-        if media_ids:
-            record.media_formats = list((await session.scalars(
-                select(MediaFormat).where(
-                    MediaFormat.id.in_(media_ids),
-                    MediaFormat.is_active.is_(True),
-                )
-            )).all())
+        media_format_id = optional_uuid(form.get("media_format_id"))
+        if media_format_id:
+            media_format = await session.scalar(
+                select(MediaFormat).where(MediaFormat.id == media_format_id, MediaFormat.is_active.is_(True))
+            )
+            if media_format is None:
+                raise ValueError("Choose an active media format")
+            record.media_formats = [media_format]
 
         provider_id = await session.scalar(
             text("SELECT id FROM source_providers WHERE code = 'vgcollect'")
@@ -789,13 +792,16 @@ async def collection_update_details(
     entry.related_entry_id = related_entry_id
     entry.relationship_kind = RelationshipKind(relationship_kind) if related_entry_id else None
 
-    media_ids = [uuid.UUID(value) for value in form.getlist("media_format_ids")]
-    if media_ids:
-        entry.media_formats = list((await session.scalars(
-            select(MediaFormat).where(MediaFormat.id.in_(set(media_ids)))
-        )).all())
-    else:
-        entry.media_formats = []
+    selected_media_id = optional_text(form.get("media_format_id"))
+    if selected_media_id != "__keep__":
+        media_format_id = optional_uuid(selected_media_id)
+        if media_format_id:
+            media_format = await session.get(MediaFormat, media_format_id)
+            if media_format is None:
+                raise HTTPException(status_code=400, detail="Selected media format no longer exists")
+            entry.media_formats = [media_format]
+        else:
+            entry.media_formats = []
 
     try:
         await session.commit()
