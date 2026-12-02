@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">YOUR COLLECTION</p>
+    <h1>Collection overview</h1>
+    <p class="muted">Track physical releases, individual copies and hardware.</p>
+  </div>
+  <a class="button" href="/collection/new">Add an item</a>
+</section>
+<section class="stats-grid">
+  <article class="stat-card">
+    <span class="muted">Physical items</span>
+    <strong>{{ entry_count }}</strong>
+    <a href="/collection">Browse collection</a>
+  </article>
+</section>
+<section class="section">
+  <div class="section-heading">
+    <h2>Recently added</h2>
+    <a href="/collection">View all</a>
+  </div>
+  {% if recent_entries %}
+    <div class="entry-list">
+      {% for entry in recent_entries %}
+        <a class="entry-row" href="/collection/{{ entry.id }}">
+          <span class="entry-number">#{{ entry.entry_number }}</span>
+          <span class="entry-title">
+            <strong>{{ entry.display_name }}</strong>
+            {% if entry.friendly_name %}<small>{{ entry.friendly_name }}</small>{% endif %}
+          </span>
+          <span class="row-arrow">›</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>Your collection is empty</h3>
+      <p class="muted">Add your first physical game, console or peripheral.</p>
+      <a class="button" href="/collection/new">Add first item</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
