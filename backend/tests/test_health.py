@@ -1,11 +1,4 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-client = TestClient(app)
-
-
-def test_health_is_independent_of_database() -> None:
+def test_health_is_independent_of_database(client) -> None:
     response = client.get("/api/health")
 
     assert response.status_code == 200
