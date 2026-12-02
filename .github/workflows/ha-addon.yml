@@ -95,4 +95,5 @@ jobs:
           IMPORT_PAGE="$(curl -fsS http://127.0.0.1:18000/collection/import)"
           echo "$IMPORT_PAGE" | grep -q "Add by link"
           echo "$IMPORT_PAGE" | grep -q "VGCollect item URL"
+          echo "$IMPORT_PAGE" | grep -q '<button class="button" type="submit">Fetch preview</button>'
           curl -fsS -H 'X-Ingress-Path: /api/hassio_ingress/smoke-token' http://127.0.0.1:18000/static/app.css | grep -q -- "--bg:"
