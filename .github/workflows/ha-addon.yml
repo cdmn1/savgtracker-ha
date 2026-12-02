@@ -59,3 +59,23 @@ jobs:
         run: |
           docker logout ghcr.io || true
           docker pull ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
+
+      - name: Smoke-test Home Assistant app container
+        run: |
+          docker run -d --name savgtracker-ha-smoke --network host \\
+            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \\
+            ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
+          trap 'docker rm -f savgtracker-ha-smoke >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/ready >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs savgtracker-ha-smoke
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Collection overview"
