@@ -3,7 +3,6 @@
 -- Apply through a migration runner; do not run against an existing populated
 -- database without first checking migration state and taking a backup.
 
-BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -366,4 +365,3 @@ CREATE TRIGGER entry_delete_guard
 INSERT INTO source_providers(code, name, base_url, is_enabled) VALUES
     ('vgcollect', 'VGCollect', 'https://vgcollect.com', FALSE);
 
-COMMIT;
