@@ -62,8 +62,8 @@ jobs:
 
       - name: Smoke-test Home Assistant app container
         run: |
-          docker run -d --name savgtracker-ha-smoke --network host \\
-            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \\
+          docker run -d --name savgtracker-ha-smoke --network host \
+            -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \
             ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
           trap 'docker rm -f savgtracker-ha-smoke >/dev/null 2>&1 || true' EXIT
           ready=0
