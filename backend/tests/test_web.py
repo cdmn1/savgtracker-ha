@@ -259,3 +259,68 @@ def test_ingress_prefix_is_used_for_assets_links_and_redirects(client) -> None:
     )
     assert created.status_code == 303
     assert created.headers["location"] == f"{prefix}/taxonomy"
+
+
+
+def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch) -> None:
+    async def fake_fetch(_url: str) -> dict[str, str | None]:
+        return {
+            "source_url": "https://www.vgcollect.com/item/79297",
+            "source_record_key": "79297",
+            "display_name": "Syndicate - Sega Mega CD [EU]",
+            "description": "European release",
+            "image_url": "https://cdn.example/cover.jpg",
+            "product_code": "T-88065-50",
+            "barcode": "3455192256440",
+            "release_year": "1994",
+            "publisher": "Virgin",
+        }
+
+    monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
+    page = client.get("/collection/import")
+    assert page.status_code == 200
+    assert "Add by link" in page.text
+
+    preview = client.post(
+        "/collection/import/preview",
+        data={"source_url": "https://www.vgcollect.com/item/79297"},
+    )
+    assert preview.status_code == 200
+    assert "Syndicate - Sega Mega CD [EU]" in preview.text
+    assert "Nothing has been saved yet" in preview.text
+
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    confirmed = client.post(
+        "/collection/import/confirm",
+        data={
+            "source_url": "https://www.vgcollect.com/item/79297",
+            "display_name": "Syndicate - Sega Mega CD [EU]",
+            "item_type_id": software["id"],
+            "release_year": "1994",
+            "product_code": "T-88065-50",
+            "barcode": "3455192256440",
+            "publisher": "Virgin",
+            "description": "European release",
+            "image_url": "https://cdn.example/cover.jpg",
+        },
+        follow_redirects=False,
+    )
+    assert confirmed.status_code == 303
+    detail = client.get(confirmed.headers["location"])
+    assert detail.status_code == 200
+    assert "VGCollect — original item page" in detail.text
+    assert "https://cdn.example/cover.jpg" in detail.text
+    assert "T-88065-50" in detail.text
+
+
+def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
+    response = client.post(
+        "/collection/import/preview",
+        data={"source_url": "https://example.com/item/79297"},
+    )
+    assert response.status_code == 400
+    assert "Only direct HTTPS links to individual VGCollect item pages" in response.text
