@@ -370,7 +370,11 @@ async def collection_update_details(
     entry_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
 ):
-    entry = await session.get(CollectionEntry, entry_id)
+    entry = await session.scalar(
+        select(CollectionEntry)
+        .options(selectinload(CollectionEntry.media_formats))
+        .where(CollectionEntry.id == entry_id)
+    )
     if entry is None:
         raise HTTPException(status_code=404, detail="Collection entry not found")
     form = await request.form()
@@ -382,7 +386,10 @@ async def collection_update_details(
     related_entry_id = optional_uuid(form.get("related_entry_id"))
     relationship_kind = optional_text(form.get("relationship_kind"))
     if related_entry_id and not relationship_kind:
-        raise HTTPException(status_code=400, detail="Choose duplicate or variant for the relationship")
+        raise HTTPException(
+            status_code=400,
+            detail="Choose duplicate or variant for the relationship",
+        )
 
     entry.display_name = display_name
     entry.friendly_name = optional_text(form.get("friendly_name"))
