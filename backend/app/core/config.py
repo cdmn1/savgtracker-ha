@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     app_name: str = "SAVG Tracker"
     app_version: str = "0.1.0"
     timezone: str = "Europe/Lisbon"
+    ingress_only: bool = False
 
 
 @lru_cache
