@@ -13,6 +13,9 @@
 <div class="detail-grid">
   <section class="panel">
     <h2>Item details</h2>
+    {% for asset in source_assets %}
+      <img src="{{ asset.url }}" alt="{{ asset.alt_text or entry.display_name }}" style="max-width:180px;max-height:240px;object-fit:contain">
+    {% endfor %}
     <dl class="details">
       <dt>Type</dt><dd>{{ entry.item_type.name }}</dd>
       <dt>System</dt><dd>{{ entry.system.name if entry.system else "—" }}</dd>
@@ -30,6 +33,10 @@
       <dt>Last audited</dt><dd>{{ entry.last_audited_at or "Never" }}</dd>
     </dl>
     {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
+    {% if source_records %}
+      <h3>Source references</h3>
+      <ul>{% for source in source_records %}<li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.provider_name }} — original item page</a></li>{% endfor %}</ul>
+    {% endif %}
     {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
     {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
     {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
