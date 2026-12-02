@@ -6,7 +6,7 @@ from typing import Optional
 
 from sqlalchemy import (
     BigInteger,
-    Boolean,
+    Column,
     Date,
     DateTime,
     Enum,
@@ -18,7 +18,6 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
-    Column,
     UniqueConstraint,
     func,
 )
