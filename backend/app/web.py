@@ -30,6 +30,7 @@ TEMPLATE_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 settings = get_settings()
+templates.env.globals["app_version"] = settings.app_version
 router = APIRouter(tags=["web"])
 
 
