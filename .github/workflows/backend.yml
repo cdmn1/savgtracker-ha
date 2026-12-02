@@ -1,0 +1,45 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: savgtracker
+          POSTGRES_USER: savgtracker
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U savgtracker -d savgtracker"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SAVGTRACKER_DATABASE_URL: postgresql+asyncpg://savgtracker:test-password@localhost:5432/savgtracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check app tests alembic
+      - name: Apply database migrations
+        run: alembic -c alembic.ini upgrade head
+      - name: Run tests
+        run: pytest
