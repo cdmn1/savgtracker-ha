@@ -10,7 +10,7 @@ fi
 
 export TZ="$TIMEZONE"
 export SAVGTRACKER_TIMEZONE="$TIMEZONE"
-export SAVGTRACKER_INGRESS_ONLY="true"
+export SAVGTRACKER_INGRESS_ONLY="${SAVGTRACKER_INGRESS_ONLY:-true}"
 export SAVGTRACKER_DATABASE_URL="postgresql+asyncpg://savgtracker@127.0.0.1:5432/savgtracker"
 export POSTGRES_DB="savgtracker"
 export POSTGRES_USER="savgtracker"
