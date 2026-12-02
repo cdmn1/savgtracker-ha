@@ -1,0 +1,21 @@
+name: "SAVG Tracker"
+slug: "savgtracker"
+version: "0.1.0"
+description: "Physical video game and hardware collection manager"
+url: "https://github.com/cdmn1/savgtracker-ha"
+image: "ghcr.io/cdmn1/savgtracker-ha-{arch}"
+arch:
+  - amd64
+startup: services
+boot: auto
+init: true
+ingress: true
+ingress_port: 8000
+ingress_stream: false
+panel_icon: mdi:gamepad-variant
+panel_title: SAVG Tracker
+watchdog: "http://[HOST]:8000/api/health"
+options:
+  timezone: "Europe/Lisbon"
+schema:
+  timezone: str
