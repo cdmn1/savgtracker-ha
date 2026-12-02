@@ -51,7 +51,7 @@ async def home_assistant_ingress(request: Request, call_next):
     """Honor Home Assistant's dynamic ingress prefix and restrict ingress traffic."""
     client_host = request.client.host if request.client else ""
     is_local_health_check = (
-        request.url.path == "/api/health"
+        request.url.path in {"/api/health", "/api/ready"}
         and client_host in {"127.0.0.1", "::1", "localhost"}
     )
     if settings.ingress_only and client_host != "172.30.32.2" and not is_local_health_check:
