@@ -2,18 +2,34 @@
 
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
+## [0.1.4] - 2026-12-02
+
+### Fixed
+- Corrected Home Assistant Ingress asset URL handling by using paths relative to an explicit Ingress base URL.
+- Added a versioned stylesheet URL to prevent browsers reusing a stale cached stylesheet.
+- Corrected the release smoke test to match the redesigned dashboard rather than the old dashboard heading.
+- Strengthened the image smoke test to verify the redesigned page shell and stylesheet link before publishing a release.
+
+### Changed
+- Re-published the interface redesign as a new version after the 0.1.3 image was not confirmed as successfully built and published.
+
+### Data and upgrade notes
+- No database schema changes or data migrations. Existing collection data remains in persistent `/data`.
+
 ## [0.1.3] - 2026-12-02
 
 ### Changed
 - Replaced the basic browser-default presentation with a cohesive dark collection-manager interface.
-- Added a persistent navigation sidebar on desktop and compact navigation on smaller screens.
-- Redesigned the dashboard with clearer collection statistics, catalogue checklist coverage and recent additions.
-- Refreshed the collection browser, search/filter bar, table hierarchy, buttons, forms, panels and status indicators.
-- Added responsive layouts for mobile and tablet widths while retaining the existing FastAPI/Jinja/HTMX architecture.
+- Added desktop sidebar navigation and compact mobile navigation.
+- Redesigned the dashboard, catalogue checklist, recent additions and collection browser.
+- Refreshed search/filter controls, tables, buttons, forms, panels and status indicators.
+- Added responsive layouts while retaining FastAPI/Jinja/HTMX and the existing PostgreSQL database.
+
+### Release note
+- The 0.1.3 image was not confirmed as successfully built and published; the corrected release is 0.1.4.
 
 ### Data and upgrade notes
-- Presentation-only release; no database schema changes or data migrations.
-- Existing collection data remains in the persistent `/data` directory.
+- Presentation-only changes; no database schema changes or data migrations.
 
 ## [0.1.2] - 2026-12-02
 
@@ -56,4 +72,4 @@ All notable user-facing changes to the SAVG Tracker Home Assistant app are recor
 
 ### Notes
 - Catalogue provider imports and configurable backup/restore workflows are still in development.
-- The app is an early implementation focused on physical collection management, not playthrough tracking, playtime or market valuation.
+- The app is focused on physical collection management, not playthrough tracking, playtime or market valuation.
