@@ -61,8 +61,9 @@ async def home_assistant_ingress(request: Request, call_next):
         )
 
     ingress_path = request.headers.get("X-Ingress-Path", "").strip().rstrip("/")
-    if ingress_path.startswith("/") and not ingress_path.startswith("//"):
-        request.scope["root_path"] = ingress_path
+    if not ingress_path.startswith("/") or ingress_path.startswith("//"):
+        ingress_path = ""
+    request.state.ingress_path = ingress_path
 
     response = await call_next(request)
     location = response.headers.get("location")
