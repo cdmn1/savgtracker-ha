@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.7] - 2026-12-02
+
+### Added
+- Added a user-initiated VGCollect “Add by link” workflow for one individual item page at a time.
+- Fetches only direct HTTPS VGCollect item URLs, with hostname allowlisting, public-DNS validation, redirects disabled, a 12-second timeout and a 2 MB response limit.
+- Extracts available title, description, cover image URL, product code, barcode, release year and publisher metadata from Open Graph and JSON-LD.
+- Shows an editable preview and requires explicit confirmation before creating a collection entry.
+- Records the source URL and optional cover-art reference; personal copy data, purchase information, contents and PriceCharting status remain untouched.
+- If VGCollect declines a request or metadata is unavailable, the workflow reports the issue and leaves manual entry available. It does not bypass access controls.
+
+### Data and upgrade notes
+- Additive feature only. No database schema changes or data migrations; existing collection data remains in persistent `/data`.
+
+
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
 ## [0.1.6] - 2026-12-02
