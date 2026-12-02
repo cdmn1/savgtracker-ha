@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.display_name }} · SAVG Tracker{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="/collection">Collection</a><span>›</span><span>#{{ entry.entry_number }}</span></div>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ITEM #{{ entry.entry_number }}</p>
+    <h1>{{ entry.display_name }}</h1>
+    {% if entry.friendly_name %}<p class="muted">{{ entry.friendly_name }}</p>{% endif %}
+  </div>
+  <a class="button secondary" href="/collection">Back to collection</a>
+</section>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Item details</h2>
+    <dl class="details">
+      <dt>Type</dt><dd>{{ entry.item_type.name }}</dd>
+      <dt>System</dt><dd>{{ entry.system.name if entry.system else "—" }}</dd>
+      <dt>Region</dt><dd>{{ entry.region.name if entry.region else "—" }}</dd>
+      <dt>Release year</dt><dd>{{ entry.release_year or "—" }}</dd>
+      <dt>Product code</dt><dd>{{ entry.product_code or "—" }}</dd>
+      <dt>Barcode</dt><dd>{{ entry.barcode or "—" }}</dd>
+      <dt>Media</dt><dd>{{ entry.media_formats|map(attribute="name")|join(", ") or "—" }}</dd>
+      <dt>Price paid</dt><dd>{% if entry.purchase_price is not none %}{{ entry.purchase_price }} {{ entry.purchase_currency or "" }}{% else %}—{% endif %}</dd>
+      <dt>Purchase date</dt><dd>{{ entry.purchase_date or "—" }}</dd>
+      <dt>Vendor</dt><dd>{{ entry.vendor or "—" }}</dd>
+      <dt>Last audited</dt><dd>{{ entry.last_audited_at or "Never" }}</dd>
+    </dl>
+    {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
+    {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Physical contents</h2>
+    {% if visible_contents %}
+      <dl class="contents-list">
+        {% for content in visible_contents %}
+          <div>
+            <dt>{{ content.component_key.replace("_", " ")|title }}</dt>
+            <dd><span class="status status-{{ content.status.value }}">{{ content.status.value|upper }}</span></dd>
+            {% if content.status.value == "yes" and content.description %}
+              <p class="content-description">{{ content.description }}</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p class="muted">No contents have been marked Yes or No yet.</p>
+    {% endif %}
+    <p class="hint">N/A fields are omitted from this view.</p>
+  </section>
+</div>
+<section class="panel section">
+  <h2>Edit physical contents</h2>
+  <form method="post" action="/collection/{{ entry.id }}/contents">
+    <div class="contents-editor">
+      {% for content in content_fields %}
+        <div class="content-edit-row">
+          <label>{{ content.component_key.replace("_", " ")|title }}
+            <select name="{{ content.component_key }}" data-status-select>
+              {% for status in statuses %}
+                <option value="{{ status.value }}" {% if content.status == status %}selected{% endif %}>{{ status.value|upper }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% if content.component_key in ["registration_card", "flyer_catalog"] %}
+            <label data-description-for="{{ content.component_key }}" {% if content.status.value != "yes" %}hidden{% endif %}>Description
+              <input name="{{ content.component_key }}_description" value="{{ content.description or '' }}">
+            </label>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="button" type="submit">Save contents</button></div>
+  </form>
+</section>
+<section class="panel section">
+  <h2>PriceCharting tracking</h2>
+  <p>Status: <span class="status status-{{ entry.pricecharting_status.value }}">{{ entry.pricecharting_status.value|upper }}</span></p>
+  {% if entry.pricecharting_status.value == "yes" and entry.pricecharting_url %}
+    <p><a href="{{ entry.pricecharting_url }}" target="_blank" rel="noopener noreferrer">Open PriceCharting reference</a></p>
+  {% endif %}
+  <form class="inline-form" method="post" action="/collection/{{ entry.id }}/tracking">
+    <label>Status
+      <select name="pricecharting_status" data-tracking-status>
+        {% for status in statuses %}
+          <option value="{{ status.value }}" {% if entry.pricecharting_status.value == status.value %}selected{% endif %}>{{ status.value|upper }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label data-tracking-url {% if entry.pricecharting_status.value != "yes" %}hidden{% endif %}>Reference URL
+      <input type="url" name="pricecharting_url" value="{{ entry.pricecharting_url or '' }}">
+    </label>
+    <button class="button secondary" type="submit">Update tracking</button>
+  </form>
+  <p class="hint">Changing the status to No or N/A preserves the saved URL.</p>
+</section>
+{% endblock %}
