@@ -21,10 +21,10 @@ mkdir -p /data "$PGDATA"
 
 echo "============================================================"
 echo "  SAVG TRACKER HA"
-echo "  Version: 0.1.0"
+echo "  Version: 0.1.2"
 echo "  Timezone: $TIMEZONE"
 echo "============================================================"
-echo "$(date '+%Y/%m/%d %H:%M:%S') savgtracker-ha 0.1.0 starting..."
+echo "$(date '+%Y/%m/%d %H:%M:%S') savgtracker-ha 0.1.2 starting..."
 
 docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1 &
 DB_PID=$!
