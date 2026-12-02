@@ -14,7 +14,7 @@ ingress_port: 8000
 ingress_stream: false
 panel_icon: mdi:gamepad-variant
 panel_title: SAVG Tracker
-watchdog: "http://[HOST]:8000/api/health"
+watchdog: "http://[HOST]:8000/api/ready"
 options:
   timezone: "Europe/Lisbon"
 schema:
