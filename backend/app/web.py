@@ -272,12 +272,15 @@ async def collection_create(
 ):
     form = await request.form()
     try:
+        display_name = optional_text(form.get("display_name"))
         item_type_id = optional_uuid(form.get("item_type_id"))
+        if not display_name:
+            raise ValueError("Main display name is required")
         if item_type_id is None:
             raise ValueError("Choose an item type")
         purchase_date_text = optional_text(form.get("purchase_date"))
         record = CollectionEntry(
-            display_name=str(form.get("display_name", "")).strip(),
+            display_name=display_name,
             friendly_name=optional_text(form.get("friendly_name")),
             item_type_id=item_type_id,
             system_id=optional_uuid(form.get("system_id")),
@@ -291,7 +294,7 @@ async def collection_create(
             description=optional_text(form.get("description")),
             condition_notes=optional_text(form.get("condition_notes")),
             purchase_price=optional_decimal(form.get("purchase_price")),
-            purchase_currency=optional_text(form.get("purchase_currency")),
+            purchase_currency=(optional_text(form.get("purchase_currency")) or "").upper() or None,
             purchase_date=(
                 date.fromisoformat(purchase_date_text) if purchase_date_text else None
             ),
