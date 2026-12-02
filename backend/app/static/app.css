@@ -114,3 +114,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #c7d7f3; border-c
 @media (max-width: 900px) {
   .taxonomy-grid { grid-template-columns: 1fr; }
 }
+
+.audit-history { margin-top: 16px; border-top: 1px solid var(--line); }
+.audit-row { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.audit-row:last-child { border-bottom: 0; }
+.audit-row strong { font-size: 13px; }
+.audit-row p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.search-bar select { min-width: 190px; width: auto; }
