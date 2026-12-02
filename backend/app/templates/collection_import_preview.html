@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Review imported item · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">COLLECTION INTAKE / REVIEW</p>
+    <h1>Review imported details</h1>
+    <p class="muted">Nothing has been saved yet. Check and correct every field before confirming.</p>
+  </div>
+</section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<form class="form-card" method="post" action="collection/import/confirm">
+  <input type="hidden" name="source_url" value="{{ preview.source_url }}">
+  <input type="hidden" name="source_record_key" value="{{ preview.source_record_key }}">
+  {% if preview.image_url %}
+  <section class="form-section">
+    <h2>Source artwork</h2>
+    <img src="{{ preview.image_url }}" alt="Artwork from VGCollect" style="max-width:180px;max-height:240px;object-fit:contain">
+  </section>
+  {% endif %}
+  <section class="form-section">
+    <h2>Identity and release</h2>
+    <div class="form-grid">
+      <label class="wide">Main display name<input name="display_name" required value="{{ preview.display_name or '' }}"></label>
+      <label>Type
+        <select name="item_type_id" required>
+          <option value="">Choose type</option>
+          {% for item_type in item_types %}
+            <option value="{{ item_type.id }}">{{ item_type.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>System / platform
+        <select name="system_id">
+          <option value="">Not assigned</option>
+          {% for system in systems %}
+            <option value="{{ system.id }}">{{ system.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Region
+        <select name="region_id">
+          <option value="">Not specified</option>
+          {% for region in regions %}
+            <option value="{{ region.id }}">{{ region.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Release year<input type="number" name="release_year" min="1950" max="2200" value="{{ preview.release_year or '' }}"></label>
+      <label>Product code<input name="product_code" value="{{ preview.product_code or '' }}"></label>
+      <label>Barcode<input name="barcode" value="{{ preview.barcode or '' }}"></label>
+      <label>Publisher<input name="publisher" value="{{ preview.publisher or '' }}"></label>
+      <label class="wide">Description<textarea name="description" rows="3">{{ preview.description or '' }}</textarea></label>
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>Media formats</h2>
+    <div class="check-grid">
+      {% for media in media_formats %}
+        <label class="check-option"><input type="checkbox" name="media_format_ids" value="{{ media.id }}"> {{ media.name }}</label>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>Source attribution</h2>
+    <p><a href="{{ preview.source_url }}" target="_blank" rel="noopener noreferrer">{{ preview.source_url }}</a></p>
+    <p class="muted">Imported metadata is a starting point only. Your own copy details, contents checklist, purchase information and PriceCharting status are left untouched and can be completed after saving.</p>
+  </section>
+  <div class="form-actions">
+    <a class="button secondary" href="collection/import">Cancel</a>
+    <button class="button" type="submit">Confirm and add item</button>
+  </div>
+</form>
+{% endblock %}
