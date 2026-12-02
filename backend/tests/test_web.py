@@ -245,7 +245,7 @@ def test_ingress_prefix_is_used_for_assets_links_and_redirects(client) -> None:
     page = client.get("/", headers=headers)
     assert page.status_code == 200
     assert f'<base href="{prefix}/">' in page.text
-    assert 'href="static/app.css?v=0.1.4"' in page.text
+    assert 'href="static/app.css?v=0.1.0"' in page.text
     stylesheet = client.get("/static/app.css", headers=headers)
     assert stylesheet.status_code == 200
     assert "--bg:" in stylesheet.text
