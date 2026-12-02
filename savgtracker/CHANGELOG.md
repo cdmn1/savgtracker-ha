@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.8] - 2026-12-02
+
+### Changed
+- Enabled user-initiated VGCollect single-item link imports by default. The integration retrieves only the exact public item page submitted by the user; no login, account, API key, bulk crawling or background scraping is used.
+- Added a forward-only Alembic migration that enables the existing VGCollect provider record on upgrade. Existing collection entries and personal copy data are untouched.
+- Kept the provider configuration switch respected: if it is explicitly disabled, the import page explains this and leaves manual entry available.
+- Updated the Home Assistant image smoke test to verify that the VGCollect preview action is enabled after migrations.
+
+### Safety
+- Continues to reject non-VGCollect URLs, non-HTTPS URLs, non-item paths, credentials, non-standard ports, private/reserved DNS results and redirects.
+- Keeps bounded response size and request timeouts; does not attempt to evade blocks or access controls.
+- Metadata remains a draft until the user reviews and confirms it.
+
+### Data and upgrade notes
+- One additive migration updates only the VGCollect provider's enabled flag. No collection records, catalogue data, or personal copy fields are modified or deleted.
+
+
 ## [0.1.7] - 2026-12-02
 
 ### Added
