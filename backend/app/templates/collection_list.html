@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Collection · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">INVENTORY</p>
+    <h1>Collection</h1>
+    <p class="muted">{{ entries|length }} matching physical item(s)</p>
+  </div>
+  <a class="button" href="/collection/new">Add an item</a>
+</section>
+<form class="search-bar" method="get" action="/collection">
+  <input type="search" name="q" value="{{ search }}" placeholder="Search title, friendly name, product code or barcode">
+  <button class="button secondary" type="submit">Search</button>
+  {% if search %}<a class="text-link" href="/collection">Clear</a>{% endif %}
+</form>
+{% if entries %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Name</th><th>Type</th><th>System / region</th><th>Product code</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <td><a href="/collection/{{ entry.id }}">#{{ entry.entry_number }}</a></td>
+            <td>
+              <a class="table-title" href="/collection/{{ entry.id }}">{{ entry.display_name }}</a>
+              {% if entry.friendly_name %}<small class="table-subtitle">{{ entry.friendly_name }}</small>{% endif %}
+            </td>
+            <td>{{ entry.item_type.name }}</td>
+            <td>
+              {% if entry.system %}{{ entry.system.name }}{% else %}—{% endif %}
+              {% if entry.region %}<small class="table-subtitle">{{ entry.region.name }}</small>{% endif %}
+            </td>
+            <td>{{ entry.product_code or "—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>No matching items</h3>
+    <p class="muted">Try another search or add a new item.</p>
+    <a class="button" href="/collection/new">Add an item</a>
+  </div>
+{% endif %}
+{% endblock %}
