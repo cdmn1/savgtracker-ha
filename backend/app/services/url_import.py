@@ -112,7 +112,9 @@ class _MetadataParser(HTMLParser):
                 self.label_values[self.current_row[0].rstrip(":").casefold()] = self.current_row[1]
             self.current_row = []
         elif tag == "dt":
-            self.definition_label = " ".join(" ".join(self.cell_parts).split()).rstrip(":").casefold()
+            self.definition_label = (
+                " ".join(" ".join(self.cell_parts).split()).rstrip(":").casefold()
+            )
             self.in_cell = False
         elif tag == "dd":
             value = " ".join(" ".join(self.cell_parts).split())
