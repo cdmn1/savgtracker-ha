@@ -1,11 +1,4 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-client = TestClient(app)
-
-
-def test_readiness_checks_postgresql() -> None:
+def test_readiness_checks_postgresql(client) -> None:
     response = client.get("/api/ready")
 
     assert response.status_code == 200
