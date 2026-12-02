@@ -16,7 +16,12 @@ def test_seeded_item_types_include_software_and_hardware() -> None:
     response = client.get("/api/taxonomy/types")
 
     assert response.status_code == 200
-    assert {item_type["code"] for item_type in response.json() if item_type["parent_id"] is None} >= {
+    root_types = {
+        item_type["code"]
+        for item_type in response.json()
+        if item_type["parent_id"] is None
+    }
+    assert root_types >= {
         "SOFTWARE",
         "HARDWARE",
     }
