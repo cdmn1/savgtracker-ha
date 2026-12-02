@@ -224,6 +224,28 @@ CREATE TABLE entry_contents (
 
 CREATE INDEX idx_entry_contents_status ON entry_contents(component_key, status);
 
+-- Every new collection item starts with all eight physical-content fields set
+-- to N/A. The UI can then update individual fields without missing-row logic.
+CREATE FUNCTION seed_entry_contents() RETURNS TRIGGER AS $
+BEGIN
+    INSERT INTO entry_contents(collection_entry_id, component_key, status, sort_order)
+    VALUES
+        (NEW.id, 'box', 'na', 10),
+        (NEW.id, 'manual', 'na', 20),
+        (NEW.id, 'manual_pt', 'na', 30),
+        (NEW.id, 'obi', 'na', 40),
+        (NEW.id, 'media', 'na', 50),
+        (NEW.id, 'sleeve', 'na', 60),
+        (NEW.id, 'registration_card', 'na', 70),
+        (NEW.id, 'flyer_catalog', 'na', 80);
+    RETURN NEW;
+END;
+$ LANGUAGE plpgsql;
+
+CREATE TRIGGER collection_entry_seed_contents
+    AFTER INSERT ON collection_entries
+    FOR EACH ROW EXECUTE FUNCTION seed_entry_contents();
+
 CREATE TABLE entry_assets (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     collection_entry_id UUID NOT NULL REFERENCES collection_entries(id) ON DELETE CASCADE,
