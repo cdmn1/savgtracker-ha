@@ -35,7 +35,7 @@
         <select name="system_id">
           <option value="">Not assigned</option>
           {% for system in systems %}
-            <option value="{{ system.id }}">{{ system.name }}</option>
+            <option value="{{ system.id }}" {% if suggested_system_id == system.id %}selected{% endif %}>{{ system.name }}</option>
           {% endfor %}
         </select>
       </label>
@@ -43,7 +43,7 @@
         <select name="region_id">
           <option value="">Not specified</option>
           {% for region in regions %}
-            <option value="{{ region.id }}">{{ region.name }}</option>
+            <option value="{{ region.id }}" {% if suggested_region_id == region.id %}selected{% endif %}>{{ region.name }}</option>
           {% endfor %}
         </select>
       </label>
