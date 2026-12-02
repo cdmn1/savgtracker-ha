@@ -7,6 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PGDATA=/data/postgres \
+    SAVGTRACKER_APP_VERSION="${BUILD_VERSION}" \
     PATH="/opt/venv/bin:$PATH"
 
 RUN apk add --no-cache \
