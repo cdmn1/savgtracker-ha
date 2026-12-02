@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% set ingress_root = request.scope.get('root_path', '') %}
-  <base href="{{ ingress_root }}/">
+  {% set ingress_root = request.scope.get('root_path', '')|trim('/') %}
+  <base href="/{{ ingress_root }}/">
   <meta name="theme-color" content="#111827">
   <title>{% block title %}SAVG Tracker{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ ingress_root }}/static/app.css">
-  <script defer src="{{ ingress_root }}/static/app.js"></script>
+  <link rel="stylesheet" href="static/app.css?v=0.1.4">
+  <script defer src="static/app.js?v=0.1.4"></script>
 </head>
 <body>
   <div class="app-shell">
