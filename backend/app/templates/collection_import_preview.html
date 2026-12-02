@@ -12,6 +12,7 @@
 <form class="form-card" method="post" action="collection/import/confirm">
   <input type="hidden" name="source_url" value="{{ preview.source_url }}">
   <input type="hidden" name="source_record_key" value="{{ preview.source_record_key }}">
+  <input type="hidden" name="image_url" value="{{ preview.image_url or '' }}">
   {% if preview.image_url %}
   <section class="form-section">
     <h2>Source artwork</h2>
