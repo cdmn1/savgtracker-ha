@@ -228,11 +228,17 @@ async def fetch_vgcollect_item(raw_url: str) -> dict[str, str | None]:
                 async for chunk in response.aiter_bytes():
                     body.extend(chunk)
                     if len(body) > MAX_PAGE_BYTES:
-                        raise ImportPageError("The source page is larger than the 2 MB import limit.")
+                        raise ImportPageError(
+                            "The source page is larger than the 2 MB import limit."
+                        )
     except httpx.TimeoutException as exc:
-        raise ImportPageError("VGCollect took too long to respond; try again or add manually.") from exc
+        raise ImportPageError(
+            "VGCollect took too long to respond; try again or add manually."
+        ) from exc
     except httpx.HTTPError as exc:
-        raise ImportPageError("Could not retrieve the VGCollect page; try manual entry.") from exc
+        raise ImportPageError(
+            "Could not retrieve the VGCollect page; try manual entry."
+        ) from exc
 
     html = bytes(body).decode("utf-8", errors="replace")
     preview = parse_item_page(html, source_url, record_key)
