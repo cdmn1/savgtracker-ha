@@ -1,5 +1,7 @@
 import uuid
+from datetime import datetime
 from typing import Annotated, Optional
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_, select
@@ -7,10 +9,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import get_settings
 from app.db.session import get_session
-from app.models.collection import CollectionEntry, EntryContent
+from app.models.collection import AuditEvent, CollectionEntry, EntryContent
 from app.models.taxonomy import MediaFormat
 from app.schemas.collection import (
+    AuditCreate,
+    AuditRead,
     CollectionEntryCreate,
     CollectionEntryRead,
     CollectionEntryUpdate,
@@ -18,6 +23,7 @@ from app.schemas.collection import (
 )
 
 router = APIRouter(prefix="/api/collection", tags=["collection"])
+settings = get_settings()
 
 
 async def commit_or_conflict(session: AsyncSession) -> None:
@@ -162,3 +168,36 @@ async def update_entry_contents(
 
     await commit_or_conflict(session)
     return await get_entry_or_404(session, entry_id)
+
+
+@router.get("/{entry_id}/audits", response_model=list[AuditRead])
+async def list_entry_audits(
+    entry_id: uuid.UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    statement = (
+        select(AuditEvent)
+        .where(AuditEvent.collection_entry_id == entry_id)
+        .order_by(AuditEvent.audited_at.desc())
+    )
+    return list((await session.scalars(statement)).all())
+
+
+@router.post("/{entry_id}/audits", response_model=AuditRead, status_code=201)
+async def create_entry_audit(
+    entry_id: uuid.UUID,
+    payload: AuditCreate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    entry.last_audited_at = datetime.now(ZoneInfo(settings.timezone)).date()
+    audit = AuditEvent(collection_entry_id=entry_id, notes=payload.notes)
+    session.add(audit)
+    await commit_or_conflict(session)
+    await session.refresh(audit)
+    return audit
