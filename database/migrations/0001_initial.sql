@@ -240,7 +240,7 @@ BEGIN
         (NEW.id, 'flyer_catalog', 'na', 80);
     RETURN NEW;
 END;
-$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER collection_entry_seed_contents
     AFTER INSERT ON collection_entries
