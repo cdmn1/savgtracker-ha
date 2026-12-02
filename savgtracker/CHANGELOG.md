@@ -2,6 +2,16 @@
 
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
+## [0.1.6] - 2026-12-02
+
+### Fixed
+- Fixed the underlying Home Assistant Ingress stylesheet failure: the middleware no longer writes the external Ingress prefix into Starlette's `root_path`, which was causing mounted static-file routes to return 404.
+- Store the Ingress prefix in request state and use it only for generated page URLs and redirects.
+- Added an Ingress smoke test that fetches the stylesheet through the prefixed request path, not merely from the container root.
+
+### Data and upgrade notes
+- No database schema changes or data migrations. Existing collection data remains in persistent `/data`.
+
 ## [0.1.5] - 2026-12-02
 
 ### Fixed
