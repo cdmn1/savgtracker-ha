@@ -487,10 +487,33 @@ async def collection_import_preview(
             status_code=400,
         )
     context = await taxonomy_context(session)
+    suggested_region = next(
+        (region for region in context["regions"] if region.code == preview.get("region_code")),
+        None,
+    )
+    system_name = (preview.get("system_name") or "").casefold()
+    normalize_name = lambda value: "".join(char for char in value.casefold() if char.isalnum())
+    normalized_hint = normalize_name(system_name)
+    system_matches = [
+        system for system in context["systems"]
+        if normalized_hint and normalize_name(system.name).startswith(normalized_hint)
+    ]
+    suggested_system = next(
+        (
+            system for system in system_matches
+            if suggested_region and system.region_id == suggested_region.id
+        ),
+        system_matches[0] if system_matches else None,
+    )
     return templates.TemplateResponse(
         request=request,
         name="collection_import_preview.html",
-        context=context | {"preview": preview, "error": None},
+        context=context | {
+            "preview": preview,
+            "error": None,
+            "suggested_system_id": suggested_system.id if suggested_system else None,
+            "suggested_region_id": suggested_region.id if suggested_region else None,
+        },
     )
 
 
