@@ -226,7 +226,7 @@ CREATE INDEX idx_entry_contents_status ON entry_contents(component_key, status);
 
 -- Every new collection item starts with all eight physical-content fields set
 -- to N/A. The UI can then update individual fields without missing-row logic.
-CREATE FUNCTION seed_entry_contents() RETURNS TRIGGER AS $
+CREATE FUNCTION seed_entry_contents() RETURNS TRIGGER AS $$
 BEGIN
     INSERT INTO entry_contents(collection_entry_id, component_key, status, sort_order)
     VALUES
