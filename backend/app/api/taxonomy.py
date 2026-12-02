@@ -50,7 +50,7 @@ async def list_regions(
 @router.post("/regions", response_model=RegionRead, status_code=201)
 async def create_region(
     payload: RegionCreate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = Region(**payload.model_dump())
     session.add(record)
@@ -63,7 +63,7 @@ async def create_region(
 async def update_region(
     record_id: uuid.UUID,
     payload: RegionUpdate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = await session.get(Region, record_id)
     if record is None:
@@ -78,7 +78,7 @@ async def update_region(
 @router.get("/systems", response_model=list[SystemRead])
 async def list_systems(
     active_only: bool = Query(default=True),
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     statement = select(System).order_by(System.sort_order, System.name)
     if active_only:
@@ -89,7 +89,7 @@ async def list_systems(
 @router.post("/systems", response_model=SystemRead, status_code=201)
 async def create_system(
     payload: SystemCreate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = System(**payload.model_dump())
     session.add(record)
@@ -102,7 +102,7 @@ async def create_system(
 async def update_system(
     record_id: uuid.UUID,
     payload: SystemUpdate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = await session.get(System, record_id)
     if record is None:
@@ -117,7 +117,7 @@ async def update_system(
 @router.get("/media-formats", response_model=list[TaxonomyRead])
 async def list_media_formats(
     active_only: bool = Query(default=True),
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     statement = select(MediaFormat).order_by(MediaFormat.sort_order, MediaFormat.name)
     if active_only:
@@ -128,7 +128,7 @@ async def list_media_formats(
 @router.post("/media-formats", response_model=TaxonomyRead, status_code=201)
 async def create_media_format(
     payload: MediaFormatCreate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = MediaFormat(**payload.model_dump())
     session.add(record)
@@ -141,7 +141,7 @@ async def create_media_format(
 async def update_media_format(
     record_id: uuid.UUID,
     payload: MediaFormatUpdate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = await session.get(MediaFormat, record_id)
     if record is None:
@@ -156,7 +156,7 @@ async def update_media_format(
 @router.get("/types", response_model=list[ItemTypeRead])
 async def list_item_types(
     active_only: bool = Query(default=True),
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     statement = select(ItemType).order_by(ItemType.sort_order, ItemType.name)
     if active_only:
@@ -167,7 +167,7 @@ async def list_item_types(
 @router.post("/types", response_model=ItemTypeRead, status_code=201)
 async def create_item_type(
     payload: ItemTypeCreate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = ItemType(**payload.model_dump())
     session.add(record)
@@ -180,7 +180,7 @@ async def create_item_type(
 async def update_item_type(
     record_id: uuid.UUID,
     payload: ItemTypeUpdate,
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     record = await session.get(ItemType, record_id)
     if record is None:
