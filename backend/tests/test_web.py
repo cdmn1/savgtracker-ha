@@ -1,7 +1,12 @@
 def test_collection_web_pages_and_form_create(client) -> None:
     home = client.get("/")
     assert home.status_code == 200
-    assert "Collection overview" in home.text
+    assert "Your collection, at a glance." in home.text
+    assert '<base href="/">' in home.text
+    assert 'href="static/app.css?v=0.1.4"' in home.text
+    stylesheet = client.get("/static/app.css")
+    assert stylesheet.status_code == 200
+    assert "--bg:" in stylesheet.text
 
     add_page = client.get("/collection/new")
     assert add_page.status_code == 200
@@ -240,7 +245,10 @@ def test_ingress_prefix_is_used_for_assets_links_and_redirects(client) -> None:
     page = client.get("/", headers=headers)
     assert page.status_code == 200
     assert f'<base href="{prefix}/">' in page.text
-    assert 'href="static/app.css"' in page.text
+    assert 'href="static/app.css?v=0.1.4"' in page.text
+    stylesheet = client.get("/static/app.css", headers=headers)
+    assert stylesheet.status_code == 200
+    assert "--bg:" in stylesheet.text
     assert 'href="collection"' in page.text
 
     created = client.post(
