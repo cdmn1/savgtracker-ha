@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -24,6 +25,11 @@ from app.models.collection import (
     TrackerStatus,
 )
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
+from app.services.url_import import (
+    ImportPageError,
+    fetch_vgcollect_item,
+    normalize_vgcollect_url,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_DIR = BASE_DIR / "templates"
@@ -454,6 +460,156 @@ async def collection_create(
         )
 
 
+
+@router.get("/collection/import")
+async def collection_import_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="collection_import.html",
+        context={"error": None},
+    )
+
+
+@router.post("/collection/import/preview")
+async def collection_import_preview(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    form = await request.form()
+    source_url = optional_text(form.get("source_url")) or ""
+    try:
+        preview = await fetch_vgcollect_item(source_url)
+    except ImportPageError as exc:
+        return templates.TemplateResponse(
+            request=request,
+            name="collection_import.html",
+            context={"error": str(exc), "source_url": source_url},
+            status_code=400,
+        )
+    context = await taxonomy_context(session)
+    return templates.TemplateResponse(
+        request=request,
+        name="collection_import_preview.html",
+        context=context | {"preview": preview, "error": None},
+    )
+
+
+@router.post("/collection/import/confirm")
+async def collection_import_confirm(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    form = await request.form()
+    try:
+        source_url, source_record_key = normalize_vgcollect_url(
+            optional_text(form.get("source_url")) or ""
+        )
+        display_name = optional_text(form.get("display_name"))
+        item_type_id = optional_uuid(form.get("item_type_id"))
+        if not display_name:
+            raise ValueError("Main display name is required")
+        if item_type_id is None:
+            raise ValueError("Choose an item type")
+
+        item_type = await session.scalar(
+            select(ItemType).where(ItemType.id == item_type_id, ItemType.is_active.is_(True))
+        )
+        if item_type is None:
+            raise ValueError("Choose an active item type")
+
+        system_id = optional_uuid(form.get("system_id"))
+        region_id = optional_uuid(form.get("region_id"))
+        if system_id and await session.get(System, system_id) is None:
+            raise ValueError("The selected system no longer exists")
+        if region_id and await session.get(Region, region_id) is None:
+            raise ValueError("The selected region no longer exists")
+
+        release_year = optional_int(form.get("release_year"))
+        if release_year is not None and not 1950 <= release_year <= 2200:
+            raise ValueError("Release year must be between 1950 and 2200")
+
+        record = CollectionEntry(
+            display_name=display_name,
+            item_type_id=item_type_id,
+            system_id=system_id,
+            region_id=region_id,
+            release_year=release_year,
+            product_code=optional_text(form.get("product_code")),
+            barcode=optional_text(form.get("barcode")),
+            publisher=optional_text(form.get("publisher")),
+            description=optional_text(form.get("description")),
+        )
+        media_ids = {uuid.UUID(value) for value in form.getlist("media_format_ids")}
+        if media_ids:
+            record.media_formats = list((await session.scalars(
+                select(MediaFormat).where(
+                    MediaFormat.id.in_(media_ids),
+                    MediaFormat.is_active.is_(True),
+                )
+            )).all())
+
+        provider_id = await session.scalar(
+            text("SELECT id FROM source_providers WHERE code = 'vgcollect'")
+        )
+        if provider_id is None:
+            raise ValueError("VGCollect source registration is missing; no item was saved")
+
+        session.add(record)
+        await session.flush()
+        await session.execute(
+            text("""
+                INSERT INTO entry_source_records (
+                    collection_entry_id, source_provider_id, record_kind,
+                    source_url, source_record_key, imported_at
+                ) VALUES (
+                    :entry_id, :provider_id, 'collection_import',
+                    :source_url, :record_key, now()
+                )
+                ON CONFLICT (collection_entry_id, source_provider_id, source_url)
+                DO NOTHING
+            """),
+            {
+                "entry_id": record.id,
+                "provider_id": provider_id,
+                "source_url": source_url,
+                "record_key": source_record_key,
+            },
+        )
+
+        image_url = optional_text(form.get("image_url"))
+        if image_url:
+            parsed_image = urlsplit(image_url)
+            if (
+                parsed_image.scheme.lower() == "https"
+                and parsed_image.hostname
+                and not parsed_image.username
+                and not parsed_image.password
+            ):
+                await session.execute(
+                    text("""
+                        INSERT INTO entry_assets (
+                            collection_entry_id, asset_kind, url, alt_text,
+                            source_provider_id, sort_order
+                        ) VALUES (
+                            :entry_id, 'cover', :image_url, :alt_text,
+                            :provider_id, 0
+                        )
+                    """),
+                    {
+                        "entry_id": record.id,
+                        "image_url": image_url,
+                        "alt_text": f"Artwork for {display_name}",
+                        "provider_id": provider_id,
+                    },
+                )
+
+        await session.commit()
+        return RedirectResponse(f"/collection/{record.id}", status_code=303)
+    except (ValueError, SQLAlchemyError) as exc:
+        await session.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/collection/{entry_id}")
 async def collection_detail(
     request: Request,
@@ -476,6 +632,23 @@ async def collection_detail(
     visible_contents = [
         content for content in entry.contents if content.status != ContentStatus.NA
     ]
+    source_records = list((await session.execute(
+        text("""
+            SELECT provider.name AS provider_name, source.source_url
+            FROM entry_source_records AS source
+            JOIN source_providers AS provider ON provider.id = source.source_provider_id
+            WHERE source.collection_entry_id = :entry_id
+            ORDER BY source.created_at
+        """), {"entry_id": entry_id}
+    )).mappings())
+    source_assets = list((await session.execute(
+        text("""
+            SELECT asset.url, asset.alt_text
+            FROM entry_assets AS asset
+            WHERE asset.collection_entry_id = :entry_id AND asset.asset_kind = 'cover'
+            ORDER BY asset.sort_order
+        """), {"entry_id": entry_id}
+    )).mappings())
     taxonomy = await taxonomy_context(session, include_inactive=True)
     related_entries = list((await session.scalars(
         select(CollectionEntry)
@@ -495,6 +668,8 @@ async def collection_detail(
             "statuses": list(ContentStatus),
             "relationship_kinds": list(RelationshipKind),
             "related_entries": related_entries,
+            "source_records": source_records,
+            "source_assets": source_assets,
         } | taxonomy,
     )
 
