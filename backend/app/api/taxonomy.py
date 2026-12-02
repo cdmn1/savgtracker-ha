@@ -15,6 +15,7 @@ from app.schemas.taxonomy import (
     MediaFormatCreate,
     MediaFormatUpdate,
     RegionCreate,
+    RegionRead,
     RegionUpdate,
     SystemCreate,
     SystemRead,
