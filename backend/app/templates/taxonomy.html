@@ -11,14 +11,14 @@
 <div class="taxonomy-grid">
   <section class="panel">
     <h2>Regions</h2>
-    <form class="taxonomy-add" method="post" action="/taxonomy/regions">
+    <form class="taxonomy-add" method="post" action="taxonomy/regions">
       <input name="code" placeholder="Code (e.g. PAL)" required>
       <input name="name" placeholder="Region name" required>
       <input name="sort_order" type="number" value="0" aria-label="Sort order">
       <button class="button" type="submit">Add region</button>
     </form>
     {% for region in regions %}
-      <form class="taxonomy-row" method="post" action="/taxonomy/regions/{{ region.id }}/update">
+      <form class="taxonomy-row" method="post" action="taxonomy/regions/{{ region.id }}/update">
         <input name="code" value="{{ region.code }}" aria-label="Code" required>
         <input name="name" value="{{ region.name }}" aria-label="Name" required>
         <input name="sort_order" type="number" value="{{ region.sort_order }}" aria-label="Sort order">
@@ -30,7 +30,7 @@
 
   <section class="panel">
     <h2>Systems / platforms</h2>
-    <form class="taxonomy-add vertical" method="post" action="/taxonomy/systems">
+    <form class="taxonomy-add vertical" method="post" action="taxonomy/systems">
       <input name="name" placeholder="System name" required>
       <input name="code" placeholder="Optional code">
       <select name="parent_id">
@@ -45,7 +45,7 @@
       <button class="button" type="submit">Add system</button>
     </form>
     {% for system in systems %}
-      <form class="taxonomy-row system-row" method="post" action="/taxonomy/systems/{{ system.id }}/update">
+      <form class="taxonomy-row system-row" method="post" action="taxonomy/systems/{{ system.id }}/update">
         <input name="name" value="{{ system.name }}" aria-label="Name" required>
         <input name="code" value="{{ system.code or '' }}" aria-label="Code" placeholder="Code">
         <select name="parent_id">
@@ -72,14 +72,14 @@
 
   <section class="panel">
     <h2>Media formats</h2>
-    <form class="taxonomy-add" method="post" action="/taxonomy/media-formats">
+    <form class="taxonomy-add" method="post" action="taxonomy/media-formats">
       <input name="code" placeholder="Code" required>
       <input name="name" placeholder="Format name" required>
       <input name="sort_order" type="number" value="0" aria-label="Sort order">
       <button class="button" type="submit">Add format</button>
     </form>
     {% for media in media_formats %}
-      <form class="taxonomy-row" method="post" action="/taxonomy/media-formats/{{ media.id }}/update">
+      <form class="taxonomy-row" method="post" action="taxonomy/media-formats/{{ media.id }}/update">
         <input name="code" value="{{ media.code }}" aria-label="Code" required>
         <input name="name" value="{{ media.name }}" aria-label="Name" required>
         <input name="sort_order" type="number" value="{{ media.sort_order }}" aria-label="Sort order">
@@ -91,7 +91,7 @@
 
   <section class="panel">
     <h2>Item types</h2>
-    <form class="taxonomy-add vertical" method="post" action="/taxonomy/types">
+    <form class="taxonomy-add vertical" method="post" action="taxonomy/types">
       <input name="code" placeholder="Code" required>
       <input name="name" placeholder="Type name" required>
       <select name="parent_id">
@@ -104,7 +104,7 @@
       <button class="button" type="submit">Add type</button>
     </form>
     {% for item_type in item_types %}
-      <form class="taxonomy-row" method="post" action="/taxonomy/types/{{ item_type.id }}/update">
+      <form class="taxonomy-row" method="post" action="taxonomy/types/{{ item_type.id }}/update">
         <input name="code" value="{{ item_type.code }}" aria-label="Code" required>
         <input name="name" value="{{ item_type.name }}" aria-label="Name" required>
         <select name="parent_id">
