@@ -62,13 +62,14 @@ jobs:
 
       - name: Smoke-test Home Assistant app container
         run: |
-          docker run -d --name savgtracker-ha-smoke --network host \
+          docker run -d --name savgtracker-ha-smoke -p 18000:8000 \
+            -e SAVGTRACKER_INGRESS_ONLY=false \
             -v "$RUNNER_TEMP/savgtracker-ha-data:/data" \
             ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
           trap 'docker rm -f savgtracker-ha-smoke >/dev/null 2>&1 || true' EXIT
           ready=0
           for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8000/api/ready >/dev/null; then
+            if curl -fsS http://127.0.0.1:18000/api/ready >/dev/null; then
               ready=1
               break
             fi
@@ -78,4 +79,4 @@ jobs:
             docker logs savgtracker-ha-smoke
             exit 1
           fi
-          curl -fsS http://127.0.0.1:8000/ | grep -q "Collection overview"
+          curl -fsS http://127.0.0.1:18000/ | grep -q "Collection overview"
