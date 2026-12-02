@@ -11,8 +11,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The app is available at http://localhost:8000. PostgreSQL is only exposed on the
-internal Compose network.
+The collection UI is available at http://localhost:8000, with API documentation at
+http://localhost:8000/docs. PostgreSQL is only exposed on the internal Compose network.
 
 - Liveness: `GET /api/health` (does not require PostgreSQL)
 - Readiness: `GET /api/ready` (returns HTTP 503 if PostgreSQL is unavailable)
