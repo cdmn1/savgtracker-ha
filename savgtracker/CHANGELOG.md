@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.9] - 2026-12-02
+
+### Fixed
+- Improved VGCollect release-date extraction. Release year now recognizes structured JSON-LD dates, common release-date metadata and visible Release Date / Released label-value fields on the item page.
+- The extracted year is prefilled in the editable Release year field during Add by link review.
+
+### Changed
+- Replaced multi-select media-format checkboxes with a single-choice dropdown on manual item creation, VGCollect import review and item editing.
+- Existing records with multiple legacy media-format associations are preserved unless the user deliberately chooses a replacement format.
+
+### Data and upgrade notes
+- No database migration or destructive data change. Existing collection entries, source references, artwork and media associations remain intact.
+
+
 ## [0.1.8] - 2026-12-02
 
 ### Changed
