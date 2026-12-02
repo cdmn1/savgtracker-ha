@@ -8,7 +8,7 @@ SAVGTracker is designed for collectors who need accurate release-level and copy-
 
 **Early implementation — core collection workflows and taxonomy manager.**
 
-The PostgreSQL schema and Alembic migration are in place. The app now has a server-rendered UI for browsing, creating and editing physical items; per-copy contents and PriceCharting tracking; optional duplicate/variant links; and a taxonomy manager for regions, systems, media formats and item types. Import workflows, audit history, completeness dashboards, backups and Home Assistant packaging remain in development.
+The PostgreSQL schema and Alembic migration are in place. The app now has a server-rendered UI for browsing, creating and editing physical items; per-copy contents and PriceCharting tracking; optional duplicate/variant links; audit history and audit-date filters; and a taxonomy manager for regions, systems, media formats and item types. Catalogue imports, completeness dashboards, backups and Home Assistant packaging remain in development.
 
 ## Core principles
 
