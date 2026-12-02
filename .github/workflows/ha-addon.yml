@@ -90,3 +90,6 @@ jobs:
           echo "$PAGE" | grep -q 'class="sidebar"'
           echo "$PAGE" | grep -q 'href="static/app.css?v=${{ steps.version.outputs.app_version }}"'
           curl -fsS http://127.0.0.1:18000/static/app.css | grep -q -- "--bg:"
+          INGRESS_PAGE="$(curl -fsS -H 'X-Ingress-Path: /api/hassio_ingress/smoke-token' http://127.0.0.1:18000/)"
+          echo "$INGRESS_PAGE" | grep -q '<base href="/api/hassio_ingress/smoke-token/">'
+          curl -fsS -H 'X-Ingress-Path: /api/hassio_ingress/smoke-token' http://127.0.0.1:18000/static/app.css | grep -q -- "--bg:"
