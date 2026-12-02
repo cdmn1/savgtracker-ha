@@ -135,3 +135,15 @@ class CollectionEntryRead(BaseModel):
     updated_at: datetime
     contents: list[EntryContentRead] = Field(default_factory=list)
     media_formats: list[MediaFormatSummary] = Field(default_factory=list)
+
+
+class AuditCreate(BaseModel):
+    notes: Optional[str] = None
+
+
+class AuditRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    audited_at: datetime
+    notes: Optional[str]
