@@ -1,4 +1,3 @@
-from typing import TypeVar
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,6 +11,7 @@ from app.schemas.taxonomy import (
     ItemTypeCreate,
     ItemTypeRead,
     ItemTypeUpdate,
+    TaxonomyRead,
     MediaFormatCreate,
     MediaFormatUpdate,
     RegionCreate,
@@ -22,8 +22,6 @@ from app.schemas.taxonomy import (
 )
 
 router = APIRouter(prefix="/api/taxonomy", tags=["taxonomy"])
-ModelT = TypeVar("ModelT")
-
 
 async def commit_or_conflict(session: AsyncSession) -> None:
     try:
@@ -36,7 +34,7 @@ async def commit_or_conflict(session: AsyncSession) -> None:
         ) from exc
 
 
-@router.get("/regions", response_model=list[dict])
+@router.get("/regions", response_model=list[TaxonomyRead])
 async def list_regions(
     active_only: bool = Query(default=True),
     session: AsyncSession = Depends(get_session),
@@ -114,7 +112,7 @@ async def update_system(
     return record
 
 
-@router.get("/media-formats", response_model=list[dict])
+@router.get("/media-formats", response_model=list[TaxonomyRead])
 async def list_media_formats(
     active_only: bool = Query(default=True),
     session: AsyncSession = Depends(get_session),
@@ -125,7 +123,7 @@ async def list_media_formats(
     return list((await session.scalars(statement)).all())
 
 
-@router.post("/media-formats", status_code=201)
+@router.post("/media-formats", response_model=TaxonomyRead, status_code=201)
 async def create_media_format(
     payload: MediaFormatCreate,
     session: AsyncSession = Depends(get_session),
@@ -137,7 +135,7 @@ async def create_media_format(
     return record
 
 
-@router.patch("/media-formats/{record_id}")
+@router.patch("/media-formats/{record_id}", response_model=TaxonomyRead)
 async def update_media_format(
     record_id: uuid.UUID,
     payload: MediaFormatUpdate,
