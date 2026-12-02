@@ -2,6 +2,17 @@
 
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
+## [0.1.5] - 2026-12-02
+
+### Fixed
+- Fixed the empty Ingress base URL fallback: non-Ingress requests now use `/` rather than the malformed `//`.
+- Made CSS and JavaScript cache-busting versions derive from the actual application build version.
+- Passed the Home Assistant app version into the container and startup banner, so logs identify the running release accurately.
+- Updated backend tests and image smoke checks to verify the redesigned dashboard, base URL, and served stylesheet in both ordinary and Ingress-prefixed requests.
+
+### Data and upgrade notes
+- No database schema changes or data migrations. Existing collection data remains in persistent `/data`.
+
 ## [0.1.4] - 2026-12-02
 
 ### Fixed
