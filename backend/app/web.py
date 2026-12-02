@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.session import get_session
-from app.models.collection import CollectionEntry, ContentStatus, TrackerStatus
+from app.models.collection import CollectionEntry, ContentStatus, RelationshipKind, TrackerStatus
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -47,38 +47,29 @@ def optional_decimal(value: object) -> Decimal | None:
         raise ValueError("Invalid purchase price") from exc
 
 
-async def taxonomy_context(session: AsyncSession) -> dict:
-    regions = list((await session.scalars(
-        select(Region).where(Region.is_active.is_(True)).order_by(Region.sort_order, Region.name)
-    )).all())
-    systems = list((await session.scalars(
-        select(System).where(System.is_active.is_(True)).order_by(System.sort_order, System.name)
-    )).all())
-    item_types = list(
-        (
-            await session.scalars(
-                select(ItemType)
-                .where(ItemType.is_active.is_(True))
-                .order_by(ItemType.sort_order, ItemType.name)
-            )
-        ).all()
-    )
-    media_formats = list(
-        (
-            await session.scalars(
-                select(MediaFormat)
-                .where(MediaFormat.is_active.is_(True))
-                .order_by(MediaFormat.sort_order, MediaFormat.name)
-            )
-        ).all()
-    )
+async def taxonomy_context(
+    session: AsyncSession,
+    include_inactive: bool = False,
+) -> dict:
+    region_query = select(Region).order_by(Region.sort_order, Region.name)
+    system_query = select(System).order_by(System.sort_order, System.name)
+    item_type_query = select(ItemType).order_by(ItemType.sort_order, ItemType.name)
+    media_query = select(MediaFormat).order_by(MediaFormat.sort_order, MediaFormat.name)
+    if not include_inactive:
+        region_query = region_query.where(Region.is_active.is_(True))
+        system_query = system_query.where(System.is_active.is_(True))
+        item_type_query = item_type_query.where(ItemType.is_active.is_(True))
+        media_query = media_query.where(MediaFormat.is_active.is_(True))
+    regions = list((await session.scalars(region_query)).all())
+    systems = list((await session.scalars(system_query)).all())
+    item_types = list((await session.scalars(item_type_query)).all())
+    media_formats = list((await session.scalars(media_query)).all())
     return {
         "regions": regions,
         "systems": systems,
         "item_types": item_types,
         "media_formats": media_formats,
     }
-
 
 
 @router.get("/taxonomy")
@@ -294,6 +285,11 @@ async def collection_create(
             product_code=optional_text(form.get("product_code")),
             barcode=optional_text(form.get("barcode")),
             release_year=optional_int(form.get("release_year")),
+            publisher=optional_text(form.get("publisher")),
+            developer=optional_text(form.get("developer")),
+            genre=optional_text(form.get("genre")),
+            description=optional_text(form.get("description")),
+            condition_notes=optional_text(form.get("condition_notes")),
             purchase_price=optional_decimal(form.get("purchase_price")),
             purchase_currency=optional_text(form.get("purchase_currency")),
             purchase_date=(
@@ -336,6 +332,8 @@ async def collection_detail(
         selectinload(CollectionEntry.item_type),
         selectinload(CollectionEntry.system),
         selectinload(CollectionEntry.region),
+        selectinload(CollectionEntry.related_entry),
+        selectinload(CollectionEntry.related_entries),
     ).where(CollectionEntry.id == entry_id)
     entry = await session.scalar(statement)
     if entry is None:
@@ -343,6 +341,15 @@ async def collection_detail(
     visible_contents = [
         content for content in entry.contents if content.status != ContentStatus.NA
     ]
+    taxonomy = await taxonomy_context(session, include_inactive=True)
+    related_entries = list((await session.scalars(
+        select(CollectionEntry)
+        .where(
+            CollectionEntry.related_entry_id.is_(None),
+            CollectionEntry.id != entry_id,
+        )
+        .order_by(CollectionEntry.entry_number.desc())
+    )).all())
     return templates.TemplateResponse(
         request=request,
         name="collection_detail.html",
@@ -351,8 +358,72 @@ async def collection_detail(
             "visible_contents": visible_contents,
             "content_fields": entry.contents,
             "statuses": list(ContentStatus),
-        },
+            "relationship_kinds": list(RelationshipKind),
+            "related_entries": related_entries,
+        } | taxonomy,
     )
+
+
+@router.post("/collection/{entry_id}/details")
+async def collection_update_details(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    form = await request.form()
+    display_name = optional_text(form.get("display_name"))
+    item_type_id = optional_uuid(form.get("item_type_id"))
+    if not display_name or item_type_id is None:
+        raise HTTPException(status_code=400, detail="Display name and type are required")
+
+    related_entry_id = optional_uuid(form.get("related_entry_id"))
+    relationship_kind = optional_text(form.get("relationship_kind"))
+    if related_entry_id and not relationship_kind:
+        raise HTTPException(status_code=400, detail="Choose duplicate or variant for the relationship")
+
+    entry.display_name = display_name
+    entry.friendly_name = optional_text(form.get("friendly_name"))
+    entry.item_type_id = item_type_id
+    entry.system_id = optional_uuid(form.get("system_id"))
+    entry.region_id = optional_uuid(form.get("region_id"))
+    entry.product_code = optional_text(form.get("product_code"))
+    entry.barcode = optional_text(form.get("barcode"))
+    entry.release_year = optional_int(form.get("release_year"))
+    entry.publisher = optional_text(form.get("publisher"))
+    entry.developer = optional_text(form.get("developer"))
+    entry.genre = optional_text(form.get("genre"))
+    entry.description = optional_text(form.get("description"))
+    entry.condition_notes = optional_text(form.get("condition_notes"))
+    entry.purchase_price = optional_decimal(form.get("purchase_price"))
+    entry.purchase_currency = optional_text(form.get("purchase_currency"))
+    purchase_date_text = optional_text(form.get("purchase_date"))
+    entry.purchase_date = date.fromisoformat(purchase_date_text) if purchase_date_text else None
+    entry.vendor = optional_text(form.get("vendor"))
+    entry.vendor_comments = optional_text(form.get("vendor_comments"))
+    entry.comments = optional_text(form.get("comments"))
+    entry.related_entry_id = related_entry_id
+    entry.relationship_kind = RelationshipKind(relationship_kind) if related_entry_id else None
+
+    media_ids = [uuid.UUID(value) for value in form.getlist("media_format_ids")]
+    if media_ids:
+        entry.media_formats = list((await session.scalars(
+            select(MediaFormat).where(MediaFormat.id.in_(set(media_ids)))
+        )).all())
+    else:
+        entry.media_formats = []
+
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Could not save item details or duplicate/variant relationship",
+        ) from exc
+    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
 
 
 @router.post("/collection/{entry_id}/contents")
