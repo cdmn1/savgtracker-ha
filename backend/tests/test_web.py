@@ -61,3 +61,56 @@ def test_taxonomy_manager_can_rename_and_deactivate_values(client) -> None:
     renamed = next(item for item in all_regions.json() if item["code"] == "CI-WEB")
     assert renamed["name"] == "Renamed CI Region"
     assert renamed["is_active"] is False
+
+
+def test_detail_editor_links_variant_to_main_item(client) -> None:
+    types_response = client.get("/api/taxonomy/types")
+    software = next(
+        item_type
+        for item_type in types_response.json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+
+    main_response = client.post(
+        "/api/collection",
+        json={"display_name": "Main Release", "item_type_id": software["id"]},
+    )
+    variant_response = client.post(
+        "/api/collection",
+        json={"display_name": "Cover Variant", "item_type_id": software["id"]},
+    )
+    main_entry = main_response.json()
+    variant_entry = variant_response.json()
+
+    edited = client.post(
+        f"/collection/{main_entry['id']}/details",
+        data={
+            "display_name": "Main Release Renamed",
+            "friendly_name": "Friendly Main",
+            "item_type_id": software["id"],
+            "publisher": "Test Publisher",
+            "genre": "Action",
+            "purchase_currency": "EUR",
+        },
+        follow_redirects=False,
+    )
+    assert edited.status_code == 303
+
+    linked = client.post(
+        f"/collection/{variant_entry['id']}/details",
+        data={
+            "display_name": "Cover Variant",
+            "item_type_id": software["id"],
+            "related_entry_id": main_entry["id"],
+            "relationship_kind": "variant",
+        },
+        follow_redirects=False,
+    )
+    assert linked.status_code == 303
+
+    variant_page = client.get(f"/collection/{variant_entry['id']}")
+    assert "Variant of" in variant_page.text
+    assert "Main Release Renamed" in variant_page.text
+    main_page = client.get(f"/collection/{main_entry['id']}")
+    assert "Linked copies and variants" in main_page.text
+    assert "Cover Variant" in main_page.text
