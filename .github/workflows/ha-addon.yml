@@ -88,5 +88,5 @@ jobs:
           PAGE="$(curl -fsS http://127.0.0.1:18000/)"
           echo "$PAGE" | grep -q "Your collection, at a glance."
           echo "$PAGE" | grep -q 'class="sidebar"'
-          echo "$PAGE" | grep -q 'href="static/app.css?v=0.1.4"'
+          echo "$PAGE" | grep -q 'href="static/app.css?v=${{ steps.version.outputs.app_version }}"'
           curl -fsS http://127.0.0.1:18000/static/app.css | grep -q -- "--bg:"
