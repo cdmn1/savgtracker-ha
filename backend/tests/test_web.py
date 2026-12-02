@@ -149,3 +149,85 @@ def test_audit_history_updates_date_and_filters(client) -> None:
     audit_history = client.get(f"/api/collection/{entry_id}/audits")
     assert audit_history.status_code == 200
     assert len(audit_history.json()) == 1
+
+
+def test_catalogue_coverage_aggregates_children_without_cross_region_ownership(client) -> None:
+    import os
+    import uuid
+
+    import psycopg
+
+    regions = client.get("/api/taxonomy/regions").json()
+    pal = next(region for region in regions if region["code"] == "PAL")
+    ntsc_j = next(region for region in regions if region["code"] == "NTSC-J")
+    root = client.post(
+        "/api/taxonomy/systems",
+        json={"name": "CI Catalogue Parent", "code": "CI-CAT-PARENT"},
+    ).json()
+    child = client.post(
+        "/api/taxonomy/systems",
+        json={
+            "name": "CI Catalogue PAL",
+            "code": "CI-CAT-PAL",
+            "parent_id": root["id"],
+            "region_id": pal["id"],
+        },
+    ).json()
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+
+    release_owned = uuid.uuid4()
+    release_wrong_region = uuid.uuid4()
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute(
+            """
+            INSERT INTO catalogue_releases (id, system_id, region_id, display_name)
+            VALUES (%s, %s, %s, %s), (%s, %s, %s, %s)
+            """,
+            (
+                release_owned,
+                child["id"],
+                pal["id"],
+                "Owned PAL release",
+                release_wrong_region,
+                child["id"],
+                pal["id"],
+                "Unowned PAL release",
+            ),
+        )
+
+    owned_entry = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Owned PAL copy",
+            "item_type_id": software["id"],
+            "system_id": child["id"],
+            "region_id": pal["id"],
+            "catalogue_release_id": str(release_owned),
+        },
+    )
+    assert owned_entry.status_code == 201
+
+    mismatched_entry = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Wrong-region copy",
+            "item_type_id": software["id"],
+            "system_id": child["id"],
+            "region_id": ntsc_j["id"],
+            "catalogue_release_id": str(release_wrong_region),
+        },
+    )
+    assert mismatched_entry.status_code == 201
+
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert "CI Catalogue Parent" in dashboard.text
+    assert "CI Catalogue PAL" in dashboard.text
+    assert "50.0%" in dashboard.text
