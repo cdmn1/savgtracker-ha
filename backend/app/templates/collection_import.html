@@ -13,13 +13,13 @@
   <section class="form-section">
     <h2>Source page</h2>
     <label class="wide">VGCollect item URL
-      <input type="url" name="source_url" required autofocus value="{{ source_url or '' }}" placeholder="https://www.vgcollect.com/item/79297">
+      <input type="url" name="source_url" required autofocus value="{{ source_url or '' }}" {% if not provider_enabled %}disabled{% endif %} placeholder="https://www.vgcollect.com/item/79297">
     </label>
     <p class="muted">Only direct HTTPS links to individual VGCollect item pages are supported. One request per submission; no crawling, login, or anti-bot bypass.</p>
   </section>
   <div class="form-actions">
     <a class="button secondary" href="collection/new">Manual entry</a>
-    <button class="button" type="submit">Fetch preview</button>
+    <button class="button" type="submit" {% if not provider_enabled %}disabled{% endif %}>Fetch preview</button>
   </div>
 </form>
 {% endblock %}
