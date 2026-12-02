@@ -474,8 +474,8 @@ async def collection_import_page(
         name="collection_import.html",
         context={
             "error": None if provider_enabled else (
-                "VGCollect fetching is currently disabled pending confirmation of "
-                "the provider's automated-access terms. Manual entry remains available."
+                "VGCollect link import is disabled in provider configuration. "
+                "Manual entry remains available."
             ),
             "provider_enabled": bool(provider_enabled),
         },
@@ -498,8 +498,8 @@ async def collection_import_preview(
             name="collection_import.html",
             context={
                 "error": (
-                    "VGCollect fetching is disabled until its automated-access terms "
-                    "are confirmed. You can add this item manually in the meantime."
+                    "VGCollect link import is disabled in provider configuration. "
+                    "You can add this item manually in the meantime."
                 ),
                 "source_url": source_url,
                 "provider_enabled": False,
@@ -563,7 +563,7 @@ async def collection_import_confirm(
     if not provider_enabled:
         raise HTTPException(
             status_code=403,
-            detail="VGCollect fetching is disabled pending confirmation of provider terms",
+            detail="VGCollect link import is disabled in provider configuration",
         )
     try:
         source_url, source_record_key = normalize_vgcollect_url(
