@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -238,10 +238,101 @@ async def home(
     recent = list((await session.scalars(
         select(CollectionEntry).order_by(CollectionEntry.entry_number.desc()).limit(6)
     )).all())
+
+    contents_yes = await session.scalar(
+        select(func.count()).select_from(EntryContent).where(
+            EntryContent.status == ContentStatus.YES
+        )
+    ) or 0
+    contents_no = await session.scalar(
+        select(func.count()).select_from(EntryContent).where(
+            EntryContent.status == ContentStatus.NO
+        )
+    ) or 0
+    content_total = contents_yes + contents_no
+    physical_completeness = (
+        round(contents_yes * 100 / content_total, 1) if content_total else None
+    )
+
+    tracked_yes = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.pricecharting_status == TrackerStatus.YES
+        )
+    ) or 0
+    tracked_no = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.pricecharting_status == TrackerStatus.NO
+        )
+    ) or 0
+    tracking_total = tracked_yes + tracked_no
+    tracking_coverage = (
+        round(tracked_yes * 100 / tracking_total, 1) if tracking_total else None
+    )
+
+    today = local_today()
+    never_audited = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.last_audited_at.is_(None)
+        )
+    ) or 0
+    over_six_months = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.last_audited_at < months_ago(today, 6)
+        )
+    ) or 0
+
+    catalogue_statement = text("""
+        WITH RECURSIVE system_tree AS (
+            SELECT id AS root_id, id AS descendant_id FROM systems
+            UNION ALL
+            SELECT tree.root_id, child.id
+            FROM system_tree AS tree
+            JOIN systems AS child ON child.parent_id = tree.descendant_id
+        )
+        SELECT
+            tree.root_id AS system_id,
+            root.name AS system_name,
+            release.region_id,
+            region.name AS region_name,
+            COUNT(DISTINCT release.id) AS catalogue_total,
+            COUNT(DISTINCT owned.catalogue_release_id) AS owned_total
+        FROM system_tree AS tree
+        JOIN catalogue_releases AS release
+            ON release.system_id = tree.descendant_id
+        JOIN systems AS root ON root.id = tree.root_id
+        LEFT JOIN regions AS region ON region.id = release.region_id
+        LEFT JOIN collection_entries AS owned
+            ON owned.catalogue_release_id = release.id
+            AND owned.system_id = release.system_id
+            AND owned.region_id IS NOT DISTINCT FROM release.region_id
+        GROUP BY tree.root_id, root.name, release.region_id, region.name
+        ORDER BY root.name, region.name NULLS FIRST
+    """)
+    catalogue_rows = [
+        dict(row) for row in (await session.execute(catalogue_statement)).mappings()
+    ]
+    for row in catalogue_rows:
+        row["missing_total"] = row["catalogue_total"] - row["owned_total"]
+        row["coverage"] = round(
+            row["owned_total"] * 100 / row["catalogue_total"], 1
+        ) if row["catalogue_total"] else 0
+
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"entry_count": total, "recent_entries": recent},
+        context={
+            "entry_count": total,
+            "recent_entries": recent,
+            "physical_completeness": physical_completeness,
+            "content_yes": contents_yes,
+            "content_total": content_total,
+            "tracking_coverage": tracking_coverage,
+            "tracked_yes": tracked_yes,
+            "tracking_total": tracking_total,
+            "never_audited": never_audited,
+            "over_six_months": over_six_months,
+            "catalogue_rows": catalogue_rows,
+        },
     )
 
 
