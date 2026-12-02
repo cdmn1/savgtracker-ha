@@ -231,3 +231,23 @@ def test_catalogue_coverage_aggregates_children_without_cross_region_ownership(c
     assert "CI Catalogue Parent" in dashboard.text
     assert "CI Catalogue PAL" in dashboard.text
     assert "50.0%" in dashboard.text
+
+
+def test_ingress_prefix_is_used_for_assets_links_and_redirects(client) -> None:
+    prefix = "/api/hassio_ingress/test-token"
+    headers = {"X-Ingress-Path": prefix}
+
+    page = client.get("/", headers=headers)
+    assert page.status_code == 200
+    assert f'<base href="{prefix}/">' in page.text
+    assert 'href="static/app.css"' in page.text
+    assert 'href="collection"' in page.text
+
+    created = client.post(
+        "/taxonomy/regions",
+        headers=headers,
+        data={"code": "CI-INGRESS", "name": "Ingress Test Region"},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    assert created.headers["location"] == f"{prefix}/taxonomy"
