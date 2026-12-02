@@ -153,8 +153,9 @@ def test_audit_history_updates_date_and_filters(client) -> None:
 
 def test_catalogue_coverage_aggregates_children_without_cross_region_ownership(client) -> None:
     import os
-    import psycopg
     import uuid
+
+    import psycopg
 
     regions = client.get("/api/taxonomy/regions").json()
     pal = next(region for region in regions if region["code"] == "PAL")
