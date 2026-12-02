@@ -27,6 +27,7 @@ COPY backend/pyproject.toml ./pyproject.toml
 COPY backend/app ./app
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./alembic.ini
+COPY database/ /opt/database/
 COPY savgtracker/run.sh /run.sh
 
 RUN pip install --no-cache-dir . \
