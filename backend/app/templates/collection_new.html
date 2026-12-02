@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Add item · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">COLLECTION</p>
+    <h1>Add a physical item</h1>
+    <p class="muted">Each copy is saved as its own record. You can link duplicates and variants later.</p>
+  </div>
+</section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<form class="form-card" method="post" action="/collection">
+  <section class="form-section">
+    <h2>Identity</h2>
+    <div class="form-grid">
+      <label class="wide">Main display name<input name="display_name" required autofocus></label>
+      <label class="wide">Friendly name / alias<input name="friendly_name" placeholder="Optional alternate or translated name"></label>
+      <label>Type
+        <select name="item_type_id" required>
+          <option value="">Choose type</option>
+          {% for item_type in item_types %}
+            <option value="{{ item_type.id }}">{{ item_type.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>System / platform
+        <select name="system_id">
+          <option value="">Not assigned</option>
+          {% for system in systems %}
+            <option value="{{ system.id }}">{{ system.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Region
+        <select name="region_id">
+          <option value="">Not specified</option>
+          {% for region in regions %}
+            <option value="{{ region.id }}">{{ region.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Release year<input type="number" name="release_year" min="1950" max="2200"></label>
+      <label>Product code<input name="product_code"></label>
+      <label>Barcode<input name="barcode"></label>
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>Media formats</h2>
+    <div class="check-grid">
+      {% for media in media_formats %}
+        <label class="check-option"><input type="checkbox" name="media_format_ids" value="{{ media.id }}"> {{ media.name }}</label>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>Acquisition</h2>
+    <div class="form-grid">
+      <label>Price paid<input type="number" name="purchase_price" min="0" step="0.01"></label>
+      <label>Currency<input name="purchase_currency" value="EUR" maxlength="3"></label>
+      <label>Date purchased<input type="date" name="purchase_date"></label>
+      <label>Vendor<input name="vendor" placeholder="Shop or seller"></label>
+      <label class="wide">Vendor comments<textarea name="vendor_comments" rows="2"></textarea></label>
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>External tracking</h2>
+    <div class="form-grid">
+      <label>PriceCharting status
+        <select name="pricecharting_status" data-tracking-status>
+          <option value="na">N/A</option><option value="yes">Yes — tracked</option><option value="no">No — not tracked</option>
+        </select>
+      </label>
+      <label class="wide" data-tracking-url>PriceCharting URL<input type="url" name="pricecharting_url" placeholder="https://www.pricecharting.com/..."></label>
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>Notes</h2>
+    <label>Item comments<textarea name="comments" rows="3"></textarea></label>
+  </section>
+  <div class="form-actions">
+    <a class="button secondary" href="/collection">Cancel</a>
+    <button class="button" type="submit">Save item</button>
+  </div>
+</form>
+{% endblock %}
