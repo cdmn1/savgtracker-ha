@@ -1,6 +1,6 @@
 name: "SAVG Tracker"
 slug: "savgtracker"
-version: "0.1.4"
+version: "0.1.5"
 description: "Physical video game and hardware collection manager"
 url: "https://github.com/cdmn1/savgtracker-ha"
 image: "ghcr.io/cdmn1/savgtracker-ha-{arch}"
