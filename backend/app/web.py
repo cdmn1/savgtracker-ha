@@ -408,7 +408,7 @@ async def collection_update_details(
     entry.description = optional_text(form.get("description"))
     entry.condition_notes = optional_text(form.get("condition_notes"))
     entry.purchase_price = optional_decimal(form.get("purchase_price"))
-    entry.purchase_currency = optional_text(form.get("purchase_currency"))
+    entry.purchase_currency = (optional_text(form.get("purchase_currency")) or "").upper() or None
     purchase_date_text = optional_text(form.get("purchase_date"))
     entry.purchase_date = date.fromisoformat(purchase_date_text) if purchase_date_text else None
     entry.vendor = optional_text(form.get("vendor"))
