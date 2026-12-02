@@ -13,7 +13,12 @@ depends_on = None
 def upgrade() -> None:
     # Keep the SQL file as the canonical schema definition. Alembic owns the
     # migration history; the SQL itself is executed inside Alembic's transaction.
-    schema_path = Path(__file__).resolve().parents[3] / "database" / "migrations" / "0001_initial.sql"
+    schema_path = (
+        Path(__file__).resolve().parents[3]
+        / "database"
+        / "migrations"
+        / "0001_initial.sql"
+    )
     sql = schema_path.read_text(encoding="utf-8")
     op.execute(sql)
 
