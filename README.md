@@ -6,9 +6,9 @@ SAVGTracker is designed for collectors who need accurate release-level and copy-
 
 ## Project status
 
-**Foundation phase — architecture and initial database model.**
+**Foundation phase — PostgreSQL-backed API and taxonomy management backend.**
 
-The first milestone establishes the domain model and persistence architecture before implementing collection workflows or external catalogue adapters.
+The initial domain model and persistence layer are in place. The backend now applies the initial PostgreSQL schema through Alembic, exposes health/readiness endpoints, and provides CRUD API routes for regions, systems, media formats and item types. Collection workflows and the browser UI are still under development.
 
 ## Core principles
 
@@ -34,6 +34,15 @@ The first milestone establishes the domain model and persistence architecture be
 See [Architecture](docs/architecture.md) and [Data model](docs/data-model.md).
 
 ## Development
+
+Start the local PostgreSQL and API stack with:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The API is exposed on port 8000. Liveness is available at `/api/health`, database readiness at `/api/ready`, and interactive API documentation at `/docs`. Taxonomy endpoints are grouped under `/api/taxonomy`.
 
 The initial SQL schema is in `database/migrations/0001_initial.sql`. It is the canonical starting point for the relational model; subsequent changes should be additive migrations and must preserve user data.
 
