@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+
+CONFIG_PATH="/data/options.json"
+TIMEZONE="Europe/Lisbon"
+
+if [ -f "$CONFIG_PATH" ]; then
+    TIMEZONE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("timezone") or "Europe/Lisbon")' "$CONFIG_PATH")"
+fi
+
+export TZ="$TIMEZONE"
+export SAVGTRACKER_TIMEZONE="$TIMEZONE"
+export SAVGTRACKER_INGRESS_ONLY="true"
+export SAVGTRACKER_DATABASE_URL="postgresql+asyncpg://savgtracker@127.0.0.1:5432/savgtracker"
+export POSTGRES_DB="savgtracker"
+export POSTGRES_USER="savgtracker"
+export POSTGRES_HOST_AUTH_METHOD="trust"
+export PGDATA="/data/postgres"
+
+mkdir -p /data "$PGDATA"
+
+echo "============================================================"
+echo "  SAVG TRACKER HA"
+echo "  Version: 0.1.0"
+echo "  Timezone: $TIMEZONE"
+echo "============================================================"
+echo "$(date '+%Y/%m/%d %H:%M:%S') savgtracker-ha 0.1.0 starting..."
+
+docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1 &
+DB_PID=$!
+
+shutdown() {
+    echo "Stopping SAVG Tracker services..."
+    if [ -n "${APP_PID:-}" ]; then
+        kill -TERM "$APP_PID" 2>/dev/null || true
+        wait "$APP_PID" 2>/dev/null || true
+    fi
+    kill -TERM "$DB_PID" 2>/dev/null || true
+    wait "$DB_PID" 2>/dev/null || true
+}
+trap shutdown EXIT INT TERM
+
+attempt=0
+until pg_isready -h 127.0.0.1 -p 5432 -U savgtracker -d savgtracker >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 60 ]; then
+        echo "PostgreSQL did not become ready in time."
+        exit 1
+    fi
+    sleep 2
+done
+
+echo "$(date '+%Y/%m/%d %H:%M:%S') PostgreSQL is ready."
+alembic -c /opt/savgtracker/alembic.ini upgrade head
+
+uvicorn app.main:app \
+    --app-dir /opt/savgtracker \
+    --host 0.0.0.0 \
+    --port 8000 \
+    --proxy-headers \
+    --forwarded-allow-ips=172.30.32.2 &
+APP_PID=$!
+
+wait "$APP_PID"
