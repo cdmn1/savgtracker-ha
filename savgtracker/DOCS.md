@@ -4,12 +4,10 @@ SAVG Tracker is a Home Assistant app for cataloguing physical video games, conso
 
 ## Installation
 
-1. In Home Assistant, open **Settings → Apps** (or **Add-ons**, depending on your Home Assistant version).
-2. Open the app-store menu and choose **Repositories**.
-3. Add this repository:
-   `https://github.com/cdmn1/savgtracker-ha`
-4. Find **SAVG Tracker** in the repository and install it.
-5. Start the app and choose **Open Web UI**.
+1. [Add the SAVG Tracker repository to Home Assistant](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fcdmn1%2Fsavgtracker-ha), or open **Settings → Apps → Install app**.
+2. If you used the link, confirm adding the repository. Otherwise, open the app-store menu, choose **Repositories**, and add `https://github.com/cdmn1/savgtracker-ha`.
+3. Find **SAVG Tracker** in the repository and install it.
+4. Start the app and choose **Open Web UI**.
 
 The app is designed for AMD64 Home Assistant installations.
 
