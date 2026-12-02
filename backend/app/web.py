@@ -80,6 +80,139 @@ async def taxonomy_context(session: AsyncSession) -> dict:
     }
 
 
+
+@router.get("/taxonomy")
+async def taxonomy_page(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    regions = list((await session.scalars(
+        select(Region).order_by(Region.sort_order, Region.name)
+    )).all())
+    systems = list((await session.scalars(
+        select(System).order_by(System.sort_order, System.name)
+    )).all())
+    item_types = list((await session.scalars(
+        select(ItemType).order_by(ItemType.sort_order, ItemType.name)
+    )).all())
+    media_formats = list((await session.scalars(
+        select(MediaFormat).order_by(MediaFormat.sort_order, MediaFormat.name)
+    )).all())
+    return templates.TemplateResponse(
+        request=request,
+        name="taxonomy.html",
+        context={
+            "regions": regions,
+            "systems": systems,
+            "item_types": item_types,
+            "media_formats": media_formats,
+            "system_names": {item.id: item.name for item in systems},
+            "region_names": {item.id: item.name for item in regions},
+            "type_names": {item.id: item.name for item in item_types},
+        },
+    )
+
+
+@router.post("/taxonomy/{kind}")
+async def taxonomy_create(
+    kind: str,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    form = await request.form()
+    name = optional_text(form.get("name"))
+    if not name:
+        raise HTTPException(status_code=400, detail="A name is required")
+    code = optional_text(form.get("code"))
+    sort_order = optional_int(form.get("sort_order")) or 0
+
+    if kind == "regions":
+        if not code:
+            raise HTTPException(status_code=400, detail="A region code is required")
+        record = Region(code=code, name=name, sort_order=sort_order)
+    elif kind == "systems":
+        record = System(
+            code=code,
+            name=name,
+            sort_order=sort_order,
+            parent_id=optional_uuid(form.get("parent_id")),
+            region_id=optional_uuid(form.get("region_id")),
+        )
+    elif kind == "media-formats":
+        if not code:
+            raise HTTPException(status_code=400, detail="A media format code is required")
+        record = MediaFormat(code=code, name=name, sort_order=sort_order)
+    elif kind == "types":
+        if not code:
+            raise HTTPException(status_code=400, detail="A type code is required")
+        record = ItemType(
+            code=code,
+            name=name,
+            sort_order=sort_order,
+            parent_id=optional_uuid(form.get("parent_id")),
+        )
+    else:
+        raise HTTPException(status_code=404, detail="Taxonomy category not found")
+
+    session.add(record)
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Taxonomy value conflicts with existing data") from exc
+    return RedirectResponse("/taxonomy", status_code=303)
+
+
+@router.post("/taxonomy/{kind}/{record_id}/update")
+async def taxonomy_update(
+    kind: str,
+    record_id: uuid.UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    models = {
+        "regions": Region,
+        "systems": System,
+        "media-formats": MediaFormat,
+        "types": ItemType,
+    }
+    model = models.get(kind)
+    if model is None:
+        raise HTTPException(status_code=404, detail="Taxonomy category not found")
+    record = await session.get(model, record_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Taxonomy value not found")
+
+    form = await request.form()
+    name = optional_text(form.get("name"))
+    if not name:
+        raise HTTPException(status_code=400, detail="A name is required")
+    record.name = name
+    record.sort_order = optional_int(form.get("sort_order")) or 0
+    record.is_active = form.get("is_active") == "on"
+
+    if kind in {"regions", "media-formats", "types"}:
+        code = optional_text(form.get("code"))
+        if not code:
+            raise HTTPException(status_code=400, detail="A code is required")
+        record.code = code
+    elif kind == "systems":
+        record.code = optional_text(form.get("code"))
+        record.parent_id = optional_uuid(form.get("parent_id"))
+        record.region_id = optional_uuid(form.get("region_id"))
+    if kind == "types":
+        record.parent_id = optional_uuid(form.get("parent_id"))
+
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Taxonomy change conflicts with existing data or hierarchy rules",
+        ) from exc
+    return RedirectResponse("/taxonomy", status_code=303)
+
 @router.get("/")
 async def home(
     request: Request,
