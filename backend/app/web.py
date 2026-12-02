@@ -462,11 +462,23 @@ async def collection_create(
 
 
 @router.get("/collection/import")
-async def collection_import_page(request: Request):
+async def collection_import_page(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    provider_enabled = await session.scalar(
+        text("SELECT is_enabled FROM source_providers WHERE code = 'vgcollect'")
+    )
     return templates.TemplateResponse(
         request=request,
         name="collection_import.html",
-        context={"error": None},
+        context={
+            "error": None if provider_enabled else (
+                "VGCollect fetching is currently disabled pending confirmation of "
+                "the provider's automated-access terms. Manual entry remains available."
+            ),
+            "provider_enabled": bool(provider_enabled),
+        },
     )
 
 
@@ -477,6 +489,23 @@ async def collection_import_preview(
 ):
     form = await request.form()
     source_url = optional_text(form.get("source_url")) or ""
+    provider_enabled = await session.scalar(
+        text("SELECT is_enabled FROM source_providers WHERE code = 'vgcollect'")
+    )
+    if not provider_enabled:
+        return templates.TemplateResponse(
+            request=request,
+            name="collection_import.html",
+            context={
+                "error": (
+                    "VGCollect fetching is disabled until its automated-access terms "
+                    "are confirmed. You can add this item manually in the meantime."
+                ),
+                "source_url": source_url,
+                "provider_enabled": False,
+            },
+            status_code=403,
+        )
     try:
         preview = await fetch_vgcollect_item(source_url)
     except ImportPageError as exc:
@@ -524,6 +553,14 @@ async def collection_import_confirm(
     session: AsyncSession = Depends(get_session),
 ):
     form = await request.form()
+    provider_enabled = await session.scalar(
+        text("SELECT is_enabled FROM source_providers WHERE code = 'vgcollect'")
+    )
+    if not provider_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="VGCollect fetching is disabled pending confirmation of provider terms",
+        )
     try:
         source_url, source_record_key = normalize_vgcollect_url(
             optional_text(form.get("source_url")) or ""
