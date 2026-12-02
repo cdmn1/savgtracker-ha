@@ -114,3 +114,38 @@ def test_detail_editor_links_variant_to_main_item(client) -> None:
     main_page = client.get(f"/collection/{main_entry['id']}")
     assert "Linked copies and variants" in main_page.text
     assert "Cover Variant" in main_page.text
+
+
+def test_audit_history_updates_date_and_filters(client) -> None:
+    types_response = client.get("/api/taxonomy/types")
+    software = next(
+        item_type
+        for item_type in types_response.json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/api/collection",
+        json={"display_name": "Audit Filter Test", "item_type_id": software["id"]},
+    )
+    entry_id = created.json()["id"]
+
+    never_audited = client.get("/collection", params={"audit": "never"})
+    assert "Audit Filter Test" in never_audited.text
+
+    audit_response = client.post(
+        f"/collection/{entry_id}/audit",
+        data={"notes": "Box and inserts checked"},
+        follow_redirects=False,
+    )
+    assert audit_response.status_code == 303
+
+    recent = client.get("/collection", params={"audit": "recent"})
+    assert "Audit Filter Test" in recent.text
+    never_audited = client.get("/collection", params={"audit": "never"})
+    assert "Audit Filter Test" not in never_audited.text
+
+    detail = client.get(f"/collection/{entry_id}")
+    assert "Box and inserts checked" in detail.text
+    audit_history = client.get(f"/api/collection/{entry_id}/audits")
+    assert audit_history.status_code == 200
+    assert len(audit_history.json()) == 1
