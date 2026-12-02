@@ -5,22 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% set ingress_root = request.scope.get('root_path', '') %}
   <base href="{{ ingress_root }}/">
+  <meta name="theme-color" content="#111827">
   <title>{% block title %}SAVG Tracker{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ ingress_root }}/static/app.css">
   <script defer src="{{ ingress_root }}/static/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./">SAVG Tracker</a>
-    <nav>
-      <a href="collection">Collection</a>
-      <a href="taxonomy">Taxonomy</a>
-      <a class="primary-link" href="collection/new">Add item</a>
-    </nav>
-  </header>
-  <main class="container">
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="footer">SAVG Tracker · Physical game and hardware collection</footer>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="./">
+        <span class="brand-mark">S</span>
+        <span class="brand-copy"><strong>SAVG Tracker</strong><small>COLLECTION MANAGER</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a href="./" class="{% if request.url.path.rstrip('/') == '' or request.url.path.rstrip('/') == '/' %}active{% endif %}"><span class="nav-icon">⌂</span> Overview</a>
+        <a href="collection" class="{% if '/collection' in request.url.path %}active{% endif %}"><span class="nav-icon">▦</span> My collection</a>
+        <a href="taxonomy" class="{% if '/taxonomy' in request.url.path %}active{% endif %}"><span class="nav-icon">⚙</span> Catalogue setup</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="note-dot"></span><span><strong>Personal archive</strong><small>Your physical collection, organised.</small></span></div>
+        <small class="sidebar-version">SAVG TRACKER · HOME ASSISTANT</small>
+      </div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-context"><span class="topbar-kicker">YOUR LIBRARY</span><span class="topbar-divider">/</span><span>{% block section_name %}Overview{% endblock %}</span></div>
+        <a class="button button-small" href="collection/new"><span aria-hidden="true">＋</span> Add item</a>
+      </header>
+      <main class="container">
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="footer"><span>SAVG Tracker</span><span>Built for physical game & hardware collectors</span></footer>
+    </div>
+  </div>
 </body>
 </html>
