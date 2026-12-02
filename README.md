@@ -35,7 +35,9 @@ See [Architecture](docs/architecture.md) and [Data model](docs/data-model.md).
 
 ## Home Assistant installation
 
-The intended deployment is the SAVG Tracker Home Assistant app, served through Home Assistant Ingress. Add `https://github.com/cdmn1/savgtracker-ha` as an app repository, install **SAVG Tracker**, start it, and select **Open Web UI**. The app is AMD64-only and stores its PostgreSQL database under its persistent `/data` mount. See [Home Assistant app documentation](savgtracker/DOCS.md).
+[Add the SAVG Tracker repository to Home Assistant](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fcdmn1%2Fsavgtracker-ha).
+
+Then open **Settings → Apps → Install app**, select **SAVG Tracker**, install it, start it and choose **Open Web UI**. The app is AMD64-only and stores its PostgreSQL database under its persistent `/data` mount. See [Home Assistant app documentation](savgtracker/DOCS.md).
 
 ## Development
 
