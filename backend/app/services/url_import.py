@@ -4,7 +4,7 @@ import json
 import re
 import socket
 from html.parser import HTMLParser
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
@@ -148,6 +148,11 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
         parser.meta.get("twitter:image"),
         product.get("image"),
     )
+    if image:
+        image = urljoin(source_url, image)
+        parsed_image = urlsplit(image)
+        if parsed_image.scheme.lower() != "https" or not parsed_image.hostname:
+            image = None
     description = first(
         parser.meta.get("og:description"),
         parser.meta.get("description"),
@@ -202,7 +207,7 @@ async def fetch_vgcollect_item(raw_url: str) -> dict[str, str | None]:
                 if "text/html" not in content_type:
                     raise ImportPageError("The supplied VGCollect item URL did not return HTML.")
                 length = response.headers.get("content-length")
-                if length and int(length) > MAX_PAGE_BYTES:
+                if length and length.isdigit() and int(length) > MAX_PAGE_BYTES:
                     raise ImportPageError("The source page is larger than the 2 MB import limit.")
                 body = bytearray()
                 async for chunk in response.aiter_bytes():
