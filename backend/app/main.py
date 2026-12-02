@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -43,3 +44,33 @@ async def readiness() -> dict[str, str]:
             detail="Database is unavailable",
         ) from exc
     return {"status": "ready", "database": "ok"}
+
+
+@app.middleware("http")
+async def home_assistant_ingress(request: Request, call_next):
+    """Honor Home Assistant's dynamic ingress prefix and restrict ingress traffic."""
+    client_host = request.client.host if request.client else ""
+    is_local_health_check = (
+        request.url.path == "/api/health"
+        and client_host in {"127.0.0.1", "::1", "localhost"}
+    )
+    if settings.ingress_only and client_host != "172.30.32.2" and not is_local_health_check:
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Requests must come through Home Assistant ingress"},
+        )
+
+    ingress_path = request.headers.get("X-Ingress-Path", "").strip().rstrip("/")
+    if ingress_path.startswith("/") and not ingress_path.startswith("//"):
+        request.scope["root_path"] = ingress_path
+
+    response = await call_next(request)
+    location = response.headers.get("location")
+    if (
+        ingress_path
+        and location
+        and location.startswith("/")
+        and not location.startswith(f"{ingress_path}/")
+    ):
+        response.headers["location"] = f"{ingress_path}{location}"
+    return response
