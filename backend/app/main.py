@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import get_settings
 from app.db.session import engine
+from app.api.taxonomy import router as taxonomy_router
 
 settings = get_settings()
 
@@ -12,6 +13,9 @@ app = FastAPI(
     description="Physical video game and hardware collection manager",
     version=settings.app_version,
 )
+
+
+app.include_router(taxonomy_router)
 
 
 @app.get("/api/health", tags=["system"])
