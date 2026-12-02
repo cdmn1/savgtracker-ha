@@ -20,14 +20,26 @@
       <dt>Release year</dt><dd>{{ entry.release_year or "—" }}</dd>
       <dt>Product code</dt><dd>{{ entry.product_code or "—" }}</dd>
       <dt>Barcode</dt><dd>{{ entry.barcode or "—" }}</dd>
+      <dt>Publisher</dt><dd>{{ entry.publisher or "—" }}</dd>
+      <dt>Developer</dt><dd>{{ entry.developer or "—" }}</dd>
+      <dt>Genre</dt><dd>{{ entry.genre or "—" }}</dd>
       <dt>Media</dt><dd>{{ entry.media_formats|map(attribute="name")|join(", ") or "—" }}</dd>
       <dt>Price paid</dt><dd>{% if entry.purchase_price is not none %}{{ entry.purchase_price }} {{ entry.purchase_currency or "" }}{% else %}—{% endif %}</dd>
       <dt>Purchase date</dt><dd>{{ entry.purchase_date or "—" }}</dd>
       <dt>Vendor</dt><dd>{{ entry.vendor or "—" }}</dd>
       <dt>Last audited</dt><dd>{{ entry.last_audited_at or "Never" }}</dd>
     </dl>
+    {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
+    {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
     {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
     {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
+    {% if entry.related_entry %}
+      <h3>Linked release</h3>
+      <p>{{ entry.relationship_kind.value|title }} of <a href="/collection/{{ entry.related_entry.id }}">{{ entry.related_entry.display_name }}</a></p>
+    {% elif entry.related_entries %}
+      <h3>Linked copies and variants</h3>
+      <ul>{% for linked in entry.related_entries %}<li><a href="/collection/{{ linked.id }}">#{{ linked.entry_number }} · {{ linked.display_name }} ({{ linked.relationship_kind.value }})</a></li>{% endfor %}</ul>
+    {% endif %}
   </section>
   <section class="panel">
     {% set content_labels = {"box": "Box", "manual": "Manual", "manual_pt": "Manual PT", "obi": "OBI", "media": "Media", "sleeve": "Sleeve", "registration_card": "Registration Card", "flyer_catalog": "Flyer/Catalog"} %}
@@ -50,6 +62,84 @@
     <p class="hint">N/A fields are omitted from this view.</p>
   </section>
 </div>
+
+<section class="panel section">
+  <h2>Edit item details</h2>
+  {% set selected_media_ids = entry.media_formats|map(attribute="id")|list %}
+  <form method="post" action="/collection/{{ entry.id }}/details">
+    <div class="form-grid">
+      <label class="wide">Main display name<input name="display_name" value="{{ entry.display_name }}" required></label>
+      <label class="wide">Friendly name / alias<input name="friendly_name" value="{{ entry.friendly_name or '' }}"></label>
+      <label>Type
+        <select name="item_type_id" required>
+          {% for item_type in item_types %}
+            <option value="{{ item_type.id }}" {% if entry.item_type_id == item_type.id %}selected{% endif %}>{{ item_type.name }}{% if not item_type.is_active %} (inactive){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>System / platform
+        <select name="system_id">
+          <option value="">Not assigned</option>
+          {% for system in systems %}
+            <option value="{{ system.id }}" {% if entry.system_id == system.id %}selected{% endif %}>{{ system.name }}{% if not system.is_active %} (inactive){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Region
+        <select name="region_id">
+          <option value="">Not specified</option>
+          {% for region in regions %}
+            <option value="{{ region.id }}" {% if entry.region_id == region.id %}selected{% endif %}>{{ region.name }}{% if not region.is_active %} (inactive){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Release year<input type="number" name="release_year" min="1950" max="2200" value="{{ entry.release_year or '' }}"></label>
+      <label>Product code<input name="product_code" value="{{ entry.product_code or '' }}"></label>
+      <label>Barcode<input name="barcode" value="{{ entry.barcode or '' }}"></label>
+      <label>Publisher<input name="publisher" value="{{ entry.publisher or '' }}"></label>
+      <label>Developer<input name="developer" value="{{ entry.developer or '' }}"></label>
+      <label>Genre<input name="genre" value="{{ entry.genre or '' }}"></label>
+      <label class="wide">Description<textarea name="description" rows="2">{{ entry.description or '' }}</textarea></label>
+      <label class="wide">Condition notes<textarea name="condition_notes" rows="2">{{ entry.condition_notes or '' }}</textarea></label>
+    </div>
+    <h3>Media formats</h3>
+    <div class="check-grid">
+      {% for media in media_formats %}
+        <label class="check-option"><input type="checkbox" name="media_format_ids" value="{{ media.id }}" {% if media.id in selected_media_ids %}checked{% endif %}> {{ media.name }}{% if not media.is_active %} (inactive){% endif %}</label>
+      {% endfor %}
+    </div>
+    <h3>Acquisition</h3>
+    <div class="form-grid">
+      <label>Price paid<input type="number" name="purchase_price" min="0" step="0.01" value="{{ entry.purchase_price or '' }}"></label>
+      <label>Currency<input name="purchase_currency" maxlength="3" value="{{ entry.purchase_currency or 'EUR' }}"></label>
+      <label>Date purchased<input type="date" name="purchase_date" value="{{ entry.purchase_date or '' }}"></label>
+      <label>Vendor<input name="vendor" value="{{ entry.vendor or '' }}"></label>
+      <label class="wide">Vendor comments<textarea name="vendor_comments" rows="2">{{ entry.vendor_comments or '' }}</textarea></label>
+      <label class="wide">Item comments<textarea name="comments" rows="2">{{ entry.comments or '' }}</textarea></label>
+    </div>
+    <h3>Duplicate / variant relationship</h3>
+    <div class="form-grid">
+      <label>Link to main item
+        <select name="related_entry_id">
+          <option value="">No relationship</option>
+          {% for related in related_entries %}
+            <option value="{{ related.id }}" {% if entry.related_entry_id == related.id %}selected{% endif %}>#{{ related.entry_number }} · {{ related.display_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Relationship kind
+        <select name="relationship_kind">
+          <option value="">Not linked</option>
+          {% for kind in relationship_kinds %}
+            <option value="{{ kind.value }}" {% if entry.relationship_kind == kind %}selected{% endif %}>{{ kind.value|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="form-actions"><button class="button" type="submit">Save item details</button></div>
+  </form>
+</section>
+
 <section class="panel section">
   <h2>Edit physical contents</h2>
   <form method="post" action="/collection/{{ entry.id }}/contents">
