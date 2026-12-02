@@ -55,8 +55,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-
       - name: Verify the published image is publicly pullable
         run: |
           docker logout ghcr.io || true
-          docker pull \${{ env.IMAGE_NAME }}:\${{ env.APP_VERSION }}
+          docker pull ${{ env.IMAGE_NAME }}:${{ env.APP_VERSION }}
