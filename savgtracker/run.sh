@@ -3,6 +3,7 @@ set -eu
 
 CONFIG_PATH="/data/options.json"
 TIMEZONE="Europe/Lisbon"
+APP_VERSION="${SAVGTRACKER_APP_VERSION:-unknown}"
 
 if [ -f "$CONFIG_PATH" ]; then
     TIMEZONE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("timezone") or "Europe/Lisbon")' "$CONFIG_PATH")"
@@ -21,10 +22,10 @@ mkdir -p /data "$PGDATA"
 
 echo "============================================================"
 echo "  SAVG TRACKER HA"
-echo "  Version: 0.1.2"
+echo "  Version: $APP_VERSION"
 echo "  Timezone: $TIMEZONE"
 echo "============================================================"
-echo "$(date '+%Y/%m/%d %H:%M:%S') savgtracker-ha 0.1.2 starting..."
+echo "$(date '+%Y/%m/%d %H:%M:%S') savgtracker-ha $APP_VERSION starting..."
 
 docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1 &
 DB_PID=$!
