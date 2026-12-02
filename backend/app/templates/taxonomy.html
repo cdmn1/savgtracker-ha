@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Taxonomy manager · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">CONFIGURATION</p>
+    <h1>Taxonomy manager</h1>
+    <p class="muted">Edit systems, regions, media formats and item types. Deactivate values instead of deleting linked data.</p>
+  </div>
+</section>
+<div class="taxonomy-grid">
+  <section class="panel">
+    <h2>Regions</h2>
+    <form class="taxonomy-add" method="post" action="/taxonomy/regions">
+      <input name="code" placeholder="Code (e.g. PAL)" required>
+      <input name="name" placeholder="Region name" required>
+      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <button class="button" type="submit">Add region</button>
+    </form>
+    {% for region in regions %}
+      <form class="taxonomy-row" method="post" action="/taxonomy/regions/{{ region.id }}/update">
+        <input name="code" value="{{ region.code }}" aria-label="Code" required>
+        <input name="name" value="{{ region.name }}" aria-label="Name" required>
+        <input name="sort_order" type="number" value="{{ region.sort_order }}" aria-label="Sort order">
+        <label class="active-toggle"><input type="checkbox" name="is_active" {% if region.is_active %}checked{% endif %}> Active</label>
+        <button class="button secondary" type="submit">Save</button>
+      </form>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Systems / platforms</h2>
+    <form class="taxonomy-add vertical" method="post" action="/taxonomy/systems">
+      <input name="name" placeholder="System name" required>
+      <input name="code" placeholder="Optional code">
+      <select name="parent_id">
+        <option value="">Top-level system</option>
+        {% for system in systems %}<option value="{{ system.id }}">{{ system.name }}</option>{% endfor %}
+      </select>
+      <select name="region_id">
+        <option value="">No region</option>
+        {% for region in regions %}<option value="{{ region.id }}">{{ region.name }}</option>{% endfor %}
+      </select>
+      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <button class="button" type="submit">Add system</button>
+    </form>
+    {% for system in systems %}
+      <form class="taxonomy-row system-row" method="post" action="/taxonomy/systems/{{ system.id }}/update">
+        <input name="name" value="{{ system.name }}" aria-label="Name" required>
+        <input name="code" value="{{ system.code or '' }}" aria-label="Code" placeholder="Code">
+        <select name="parent_id">
+          <option value="">Top-level</option>
+          {% for parent in systems if parent.id != system.id %}
+            <option value="{{ parent.id }}" {% if system.parent_id == parent.id %}selected{% endif %}>{{ parent.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="region_id">
+          <option value="">No region</option>
+          {% for region in regions %}
+            <option value="{{ region.id }}" {% if system.region_id == region.id %}selected{% endif %}>{{ region.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="sort_order" type="number" value="{{ system.sort_order }}" aria-label="Sort order">
+        <label class="active-toggle"><input type="checkbox" name="is_active" {% if system.is_active %}checked{% endif %}> Active</label>
+        <button class="button secondary" type="submit">Save</button>
+      </form>
+      <p class="taxonomy-parent">
+        {% if system.parent_id %}Parent: {{ system_names.get(system.parent_id, "Unknown") }}{% endif %}
+      </p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Media formats</h2>
+    <form class="taxonomy-add" method="post" action="/taxonomy/media-formats">
+      <input name="code" placeholder="Code" required>
+      <input name="name" placeholder="Format name" required>
+      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <button class="button" type="submit">Add format</button>
+    </form>
+    {% for media in media_formats %}
+      <form class="taxonomy-row" method="post" action="/taxonomy/media-formats/{{ media.id }}/update">
+        <input name="code" value="{{ media.code }}" aria-label="Code" required>
+        <input name="name" value="{{ media.name }}" aria-label="Name" required>
+        <input name="sort_order" type="number" value="{{ media.sort_order }}" aria-label="Sort order">
+        <label class="active-toggle"><input type="checkbox" name="is_active" {% if media.is_active %}checked{% endif %}> Active</label>
+        <button class="button secondary" type="submit">Save</button>
+      </form>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Item types</h2>
+    <form class="taxonomy-add vertical" method="post" action="/taxonomy/types">
+      <input name="code" placeholder="Code" required>
+      <input name="name" placeholder="Type name" required>
+      <select name="parent_id">
+        <option value="">Top-level type</option>
+        {% for item_type in item_types if item_type.parent_id is none %}
+          <option value="{{ item_type.id }}">{{ item_type.name }}</option>
+        {% endfor %}
+      </select>
+      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <button class="button" type="submit">Add type</button>
+    </form>
+    {% for item_type in item_types %}
+      <form class="taxonomy-row" method="post" action="/taxonomy/types/{{ item_type.id }}/update">
+        <input name="code" value="{{ item_type.code }}" aria-label="Code" required>
+        <input name="name" value="{{ item_type.name }}" aria-label="Name" required>
+        <select name="parent_id">
+          <option value="">Top-level type</option>
+          {% for parent in item_types if parent.parent_id is none and parent.id != item_type.id %}
+            <option value="{{ parent.id }}" {% if item_type.parent_id == parent.id %}selected{% endif %}>{{ parent.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="sort_order" type="number" value="{{ item_type.sort_order }}" aria-label="Sort order">
+        <label class="active-toggle"><input type="checkbox" name="is_active" {% if item_type.is_active %}checked{% endif %}> Active</label>
+        <button class="button secondary" type="submit">Save</button>
+      </form>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
