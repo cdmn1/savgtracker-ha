@@ -1,4 +1,5 @@
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -11,7 +12,6 @@ from app.schemas.taxonomy import (
     ItemTypeCreate,
     ItemTypeRead,
     ItemTypeUpdate,
-    TaxonomyRead,
     MediaFormatCreate,
     MediaFormatUpdate,
     RegionCreate,
@@ -20,6 +20,7 @@ from app.schemas.taxonomy import (
     SystemCreate,
     SystemRead,
     SystemUpdate,
+    TaxonomyRead,
 )
 
 router = APIRouter(prefix="/api/taxonomy", tags=["taxonomy"])
@@ -38,7 +39,7 @@ async def commit_or_conflict(session: AsyncSession) -> None:
 @router.get("/regions", response_model=list[TaxonomyRead])
 async def list_regions(
     active_only: bool = Query(default=True),
-    session: AsyncSession = Depends(get_session),
+    session: Annotated[AsyncSession, Depends(get_session)],
 ):
     statement = select(Region).order_by(Region.sort_order, Region.name)
     if active_only:
