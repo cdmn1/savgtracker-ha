@@ -6,6 +6,8 @@
 - Replaced the large Delete entry section at the bottom of the item page with a compact trash-can icon in the bottom-right corner of the Item details panel.
 - Kept the confirmation prompt and server-side relationship protection. The icon is visibly disabled, with an explanatory tooltip, while the item has linked copies or variants.
 - Added a regression test for the delete icon's placement and accessible label.
+- Increased the VGCollect single-page request timeout from 12 to 30 seconds (connection timeout 8 seconds) to tolerate slower responses.
+- Added an animated spinner and live status message while the VGCollect preview is being fetched; the submit button is disabled to prevent duplicate submissions.
 
 ### Data and upgrade notes
 - No database migration or reset. Existing collection records and relationships are unchanged.
