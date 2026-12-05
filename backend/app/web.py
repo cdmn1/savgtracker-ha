@@ -823,6 +823,41 @@ async def collection_update_details(
     return RedirectResponse(f"/collection/{entry_id}", status_code=303)
 
 
+@router.post("/collection/{entry_id}/delete")
+async def collection_delete(
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+
+    linked_count = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.related_entry_id == entry_id
+        )
+    ) or 0
+    if linked_count:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This item has linked copies or variants. Unlink or reassign "
+                "those entries before deleting the main item."
+            ),
+        )
+
+    await session.delete(entry)
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="This entry is still referenced by other collection data and cannot be deleted.",
+        ) from exc
+    return RedirectResponse("/collection", status_code=303)
+
+
 
 @router.post("/collection/{entry_id}/audit")
 async def collection_audit(
