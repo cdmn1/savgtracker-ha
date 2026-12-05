@@ -231,8 +231,12 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
         "display_name": title,
         "description": description,
         "image_url": image,
-        "product_code": first(product.get("sku"), product.get("mpn"), product.get("productID")),
+        "product_code": first(
+            parser.label_values.get("item number"),
+            product.get("sku"), product.get("mpn"), product.get("productID"),
+        ),
         "barcode": first(
+            parser.label_values.get("barcode"),
             product.get("gtin13"), product.get("gtin12"),
             product.get("gtin14"), product.get("gtin8"),
         ),
