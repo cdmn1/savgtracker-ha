@@ -54,6 +54,12 @@ p { margin: 6px 0 12px; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 41px; padding: 9px 16px; border: 1px solid #6499ed; border-radius: 9px; background: #4c87e5; color: #081426; font-weight: 700; cursor: pointer; transition: .15s ease; }
 .button:hover { background: #78aaff; color: #081426; }
 .button-small { min-height: 35px; padding: 7px 13px; font-size: 12px; }
+.icon-button { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 7px; border: 1px solid #70404a; border-radius: 9px; background: #35212a; color: var(--danger); cursor: pointer; transition: background .15s,border-color .15s,color .15s; }
+.icon-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button:hover:not(:disabled) { border-color: #b65b68; background: #512832; color: #ffb0b0; }
+.icon-button:disabled { opacity: .35; cursor: not-allowed; }
+.item-delete-action { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
+.item-delete-action form { margin: 0; }
 .button.secondary { border-color: var(--line); background: var(--surface-2); color: var(--text); }
 .button.secondary:hover { background: var(--surface-3); }
 .stats-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
