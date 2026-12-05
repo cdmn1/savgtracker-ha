@@ -366,3 +366,44 @@ def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
     )
     assert response.status_code == 400
     assert "Only direct HTTPS links to individual VGCollect item pages" in response.text
+
+
+def test_collection_entry_can_be_deleted_and_main_with_linked_variant_is_protected(client) -> None:
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    main = client.post(
+        "/api/collection",
+        json={"display_name": "Delete protection main", "item_type_id": software["id"]},
+    ).json()
+    child = client.post(
+        "/api/collection",
+        json={"display_name": "Delete protection variant", "item_type_id": software["id"]},
+    ).json()
+
+    linked = client.post(
+        f"/collection/{child['id']}/details",
+        data={
+            "display_name": "Delete protection variant",
+            "item_type_id": software["id"],
+            "related_entry_id": main["id"],
+            "relationship_kind": "variant",
+        },
+        follow_redirects=False,
+    )
+    assert linked.status_code == 303
+
+    blocked = client.post(f"/collection/{main['id']}/delete", follow_redirects=False)
+    assert blocked.status_code == 409
+    assert "Unlink or reassign" in blocked.json()["detail"]
+
+    deleted_child = client.post(f"/collection/{child['id']}/delete", follow_redirects=False)
+    assert deleted_child.status_code == 303
+    assert deleted_child.headers["location"] == "/collection"
+    assert client.get(f"/collection/{child['id']}").status_code == 404
+
+    deleted_main = client.post(f"/collection/{main['id']}/delete", follow_redirects=False)
+    assert deleted_main.status_code == 303
+    assert client.get(f"/collection/{main['id']}").status_code == 404
