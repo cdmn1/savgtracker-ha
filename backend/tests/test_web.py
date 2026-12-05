@@ -320,7 +320,10 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     page = client.get("/collection/import")
     assert page.status_code == 200
     assert "Add by link" in page.text
-    assert "Fetch preview</button>" in page.text
+    assert 'id="vgcollect-fetch-button"' in page.text
+    assert "Fetch preview" in page.text
+    assert 'id="vgcollect-fetch-status"' in page.text
+    assert "Fetching information from VGCollect" in page.text
     assert '<button class="button" type="submit" disabled' not in page.text
 
     preview = client.post(
