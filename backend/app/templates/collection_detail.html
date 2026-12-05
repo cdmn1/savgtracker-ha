@@ -41,6 +41,19 @@
     {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
     {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
     {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
+    <div class="item-delete-action">
+      {% if entry.related_entries %}
+        <button class="icon-button danger" type="button" disabled title="Unlink or reassign linked copies and variants before deleting this item" aria-label="Deletion unavailable while linked copies or variants exist">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" /></svg>
+        </button>
+      {% else %}
+        <form method="post" action="collection/{{ entry.id }}/delete" onsubmit="return confirm('Permanently delete this collection entry? This cannot be undone.');">
+          <button class="icon-button danger" type="submit" title="Delete entry" aria-label="Delete entry">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" /></svg>
+          </button>
+        </form>
+      {% endif %}
+    </div>
     {% if entry.related_entry %}
       <h3>Linked release</h3>
       <p>{{ entry.relationship_kind.value|title }} of <a href="collection/{{ entry.related_entry.id }}">{{ entry.related_entry.display_name }}</a></p>
@@ -218,16 +231,5 @@
     <button class="button secondary" type="submit">Update tracking</button>
   </form>
   <p class="hint">Changing the status to No or N/A preserves the saved URL.</p>
-</section>
-<section class="panel section">
-  <h2>Delete entry</h2>
-  {% if entry.related_entries %}
-    <p class="hint">This item is the main entry for {{ entry.related_entries|length }} linked copy or variant record(s). Unlink or reassign those entries before deleting this one.</p>
-  {% else %}
-    <p class="hint">Permanently remove this collection entry and its associated per-copy records. This cannot be undone.</p>
-    <form method="post" action="collection/{{ entry.id }}/delete" onsubmit="return confirm('Permanently delete this collection entry? This cannot be undone.');">
-      <button class="button danger" type="submit">Delete entry</button>
-    </form>
-  {% endif %}
 </section>
 {% endblock %}
