@@ -171,3 +171,18 @@ label.wide { grid-column: 1/-1; }
   .taxonomy-row { grid-template-columns: 1fr 1fr; }
   .taxonomy-row .button { grid-column: 1/-1; }
 }
+
+
+/* VGCollect single-page import progress */
+.loading-spinner,.fetch-button-spinner {
+  display: inline-block; width: 17px; height: 17px; border: 2px solid #ffffff55;
+  border-top-color: currentColor; border-radius: 50%; animation: savg-spin .75s linear infinite;
+}
+.fetch-button-spinner { display: none; width: 14px; height: 14px; }
+#vgcollect-fetch-button.is-loading .fetch-button-label { opacity: .8; }
+#vgcollect-fetch-button.is-loading .fetch-button-spinner { display: inline-block; }
+#vgcollect-fetch-button.is-loading { display: inline-flex; align-items: center; gap: 9px; }
+.fetch-status { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 13px 15px; border: 1px solid var(--accent-strong); border-radius: 10px; background: var(--accent-soft); color: #c8dcff; font-size: 12px; }
+.fetch-status[hidden] { display: none; }
+.fetch-status .loading-spinner { flex: 0 0 17px; color: #9fc2ff; }
+@keyframes savg-spin { to { transform: rotate(360deg); } }
