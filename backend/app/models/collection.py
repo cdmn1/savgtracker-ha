@@ -127,7 +127,9 @@ class CollectionEntry(Base):
     system = relationship("System")
     region = relationship("Region")
     contents: Mapped[list["EntryContent"]] = relationship(
-        back_populates="entry", order_by="EntryContent.sort_order"
+        back_populates="entry",
+        order_by="EntryContent.sort_order",
+        passive_deletes=True,
     )
     media_formats: Mapped[list[MediaFormat]] = relationship(secondary=entry_media_formats)
     related_entry: Mapped[Optional["CollectionEntry"]] = relationship(
