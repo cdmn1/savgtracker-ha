@@ -87,7 +87,7 @@ def test_parse_vgcollect_item_number_and_barcode_labels() -> None:
     assert parsed["barcode"] == "0711719700123"
 
 
-def test_delete_entry_panel_is_inside_visible_detail_content() -> None:
+def test_delete_icon_is_inside_item_details_panel() -> None:
     from pathlib import Path
 
     template = (
@@ -96,7 +96,10 @@ def test_delete_entry_panel_is_inside_visible_detail_content() -> None:
         / "templates"
         / "collection_detail.html"
     ).read_text()
-    content_start = template.index("{% block content %}")
-    delete_panel = template.index("<h2>Delete entry</h2>")
-    assert delete_panel > content_start
+    item_details_start = template.index("<h2>Item details</h2>")
+    physical_contents_start = template.index("<h2>Physical contents</h2>")
+    delete_action = template.index('class="item-delete-action"')
+    assert item_details_start < delete_action < physical_contents_start
     assert 'action="collection/{{ entry.id }}/delete"' in template
+    assert 'aria-label="Delete entry"' in template
+    assert "<h2>Delete entry</h2>" not in template
