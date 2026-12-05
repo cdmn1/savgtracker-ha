@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.12] - 2026-12-05
+
+### Changed
+- Replaced the large Delete entry section at the bottom of the item page with a compact trash-can icon in the bottom-right corner of the Item details panel.
+- Kept the confirmation prompt and server-side relationship protection. The icon is visibly disabled, with an explanatory tooltip, while the item has linked copies or variants.
+- Added a regression test for the delete icon's placement and accessible label.
+
+### Data and upgrade notes
+- No database migration or reset. Existing collection records and relationships are unchanged.
+
+
 ## [0.1.11] - 2026-12-05
 
 ### Fixed
