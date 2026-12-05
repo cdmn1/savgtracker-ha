@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.10] - 2026-12-05
+
+### Added
+- Added a confirmed Delete entry action to each collection item's detail page.
+- Deletion removes the selected physical-copy record and its dependent per-copy contents, audit history, media associations and imported source references; it does not delete other collection entries.
+- Prevented deletion of a main item while copies or variants still point to it. Those entries must first be unlinked or reassigned, preserving the relationship model.
+
+### Data and upgrade notes
+- No database migration or reset. Existing collection data is retained; deletion is an explicit user action and cannot be undone.
+
+
 ## [0.1.9] - 2026-12-02
 
 ### Fixed
