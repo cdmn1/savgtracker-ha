@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.11] - 2026-12-05
+
+### Fixed
+- Moved the Delete entry panel into the rendered item-detail content block. The previous placement was inside the page-title block, so the control was never displayed.
+- VGCollect Item Number now populates Product code, and VGCollect Barcode populates Barcode, using the visible labelled fields ahead of generic structured metadata.
+- Added regression tests for delete-panel placement and both VGCollect field mappings.
+
+### Data and upgrade notes
+- No database migration or reset. Existing collection records are unchanged; these mappings apply to new Add by link previews.
+
+
 ## [0.1.10] - 2026-12-05
 
 ### Added
