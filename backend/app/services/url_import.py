@@ -253,7 +253,7 @@ async def fetch_vgcollect_item(raw_url: str) -> dict[str, str | None]:
 
     try:
         async with httpx.AsyncClient(
-            timeout=httpx.Timeout(12.0, connect=5.0),
+            timeout=httpx.Timeout(30.0, connect=8.0),
             follow_redirects=False,
             trust_env=False,
             headers={"User-Agent": "SAVGTracker/0.1 (user-requested single-page import)"},
