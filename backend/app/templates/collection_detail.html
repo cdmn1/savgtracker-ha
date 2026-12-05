@@ -1,16 +1,5 @@
 {% extends "base.html" %}
 {% block title %}{{ entry.display_name }} · SAVG Tracker
-<section class="panel section">
-  <h2>Delete entry</h2>
-  {% if entry.related_entries %}
-    <p class="hint">This item is the main entry for {{ entry.related_entries|length }} linked copy or variant record(s). To protect those relationships, unlink or reassign them before deleting this entry.</p>
-  {% else %}
-    <p class="hint">Permanently remove this collection entry, including its physical contents checklist, audit history and imported source references. This cannot be undone.</p>
-    <form method="post" action="collection/{{ entry.id }}/delete" onsubmit="return confirm('Permanently delete this collection entry? This cannot be undone.');">
-      <button class="button danger" type="submit">Delete entry</button>
-    </form>
-  {% endif %}
-</section>
 {% endblock %}
 {% block content %}
 <div class="breadcrumbs"><a href="collection">Collection</a><span>›</span><span>#{{ entry.entry_number }}</span></div>
@@ -229,5 +218,16 @@
     <button class="button secondary" type="submit">Update tracking</button>
   </form>
   <p class="hint">Changing the status to No or N/A preserves the saved URL.</p>
+</section>
+<section class="panel section">
+  <h2>Delete entry</h2>
+  {% if entry.related_entries %}
+    <p class="hint">This item is the main entry for {{ entry.related_entries|length }} linked copy or variant record(s). Unlink or reassign those entries before deleting this one.</p>
+  {% else %}
+    <p class="hint">Permanently remove this collection entry and its associated per-copy records. This cannot be undone.</p>
+    <form method="post" action="collection/{{ entry.id }}/delete" onsubmit="return confirm('Permanently delete this collection entry? This cannot be undone.');">
+      <button class="button danger" type="submit">Delete entry</button>
+    </form>
+  {% endif %}
 </section>
 {% endblock %}
