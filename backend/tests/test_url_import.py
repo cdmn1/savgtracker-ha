@@ -103,3 +103,30 @@ def test_delete_icon_is_inside_item_details_panel() -> None:
     assert 'action="collection/{{ entry.id }}/delete"' in template
     assert 'aria-label="Delete entry"' in template
     assert "<h2>Delete entry</h2>" not in template
+
+
+def test_vgcollect_fetch_timeout_is_extended() -> None:
+    from pathlib import Path
+
+    source = (
+        Path(__file__).parents[1]
+        / "app"
+        / "services"
+        / "url_import.py"
+    ).read_text()
+    assert "timeout=httpx.Timeout(30.0, connect=8.0)" in source
+
+
+def test_vgcollect_import_form_shows_loading_feedback() -> None:
+    from pathlib import Path
+
+    template = (
+        Path(__file__).parents[1]
+        / "app"
+        / "templates"
+        / "collection_import.html"
+    ).read_text()
+    assert 'id="vgcollect-fetch-status"' in template
+    assert 'role="status"' in template
+    assert "Fetching information from VGCollect" in template
+    assert 'class="loading-spinner"' in template
