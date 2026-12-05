@@ -72,3 +72,31 @@ def test_parse_vgcollect_release_date_from_table_without_jsonld() -> None:
     """
     parsed = parse_item_page(html, "https://www.vgcollect.com/item/124", "124")
     assert parsed["release_year"] == "1996"
+
+
+def test_parse_vgcollect_item_number_and_barcode_labels() -> None:
+    html = """
+    <html><head><title>Test Game | VGCollect</title></head>
+    <body><table>
+      <tr><th>Item Number:</th><td>SLUS-01234</td></tr>
+      <tr><th>Barcode:</th><td>0711719700123</td></tr>
+    </table></body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/125", "125")
+    assert parsed["product_code"] == "SLUS-01234"
+    assert parsed["barcode"] == "0711719700123"
+
+
+def test_delete_entry_panel_is_inside_visible_detail_content() -> None:
+    from pathlib import Path
+
+    template = (
+        Path(__file__).parents[1]
+        / "app"
+        / "templates"
+        / "collection_detail.html"
+    ).read_text()
+    content_start = template.index("{% block content %}")
+    delete_panel = template.index("<h2>Delete entry</h2>")
+    assert delete_panel > content_start
+    assert 'action="collection/{{ entry.id }}/delete"' in template
