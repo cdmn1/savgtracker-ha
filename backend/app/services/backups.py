@@ -25,9 +25,17 @@ def backup_folders() -> tuple[Path, Path, Path]:
 
 def list_backups() -> list[dict]:
     root, _, _ = backup_folders()
-    files = sorted(root.glob("savgtracker-*.tar.gz"), key=lambda item: item.stat().st_mtime, reverse=True)
+    files = sorted(
+        root.glob("savgtracker-*.tar.gz"),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
     return [
-        {"name": item.name, "size": item.stat().st_size, "created": datetime.fromtimestamp(item.stat().st_mtime).astimezone()}
+        {
+            "name": item.name,
+            "size": item.stat().st_size,
+            "created": datetime.fromtimestamp(item.stat().st_mtime).astimezone(),
+        }
         for item in files
     ]
 
@@ -38,7 +46,8 @@ async def _run(*args: str) -> None:
     )
     _, stderr = await process.communicate()
     if process.returncode:
-        raise BackupError(stderr.decode("utf-8", errors="replace")[-3000:] or "Backup command failed")
+        message = stderr.decode("utf-8", errors="replace")[-3000:]
+        raise BackupError(message or "Backup command failed")
 
 
 async def create_backup(include_artwork: bool = False) -> Path:
@@ -49,7 +58,10 @@ async def create_backup(include_artwork: bool = False) -> Path:
     with tempfile.TemporaryDirectory(prefix="savgtracker-backup-") as temp:
         temp_dir = Path(temp)
         dump_path = temp_dir / "database.dump"
-        await _run("pg_dump", "--format=custom", "--no-owner", "--no-acl", "--file", str(dump_path), database_url)
+        await _run(
+            "pg_dump", "--format=custom", "--no-owner", "--no-acl",
+            "--file", str(dump_path), database_url,
+        )
         manifest = {
             "format": 1,
             "created_at": datetime.now().astimezone().isoformat(),
@@ -84,7 +96,12 @@ async def validate_backup(path: Path) -> tuple[Path, Path | None]:
             with tarfile.open(path, "r:gz") as archive:
                 members = archive.getmembers()
                 allowed = {"database.dump", "manifest.json"}
-                if any(member.name not in allowed and member.name != "artwork" and not member.name.startswith("artwork/") for member in members):
+                if any(
+                    member.name not in allowed
+                    and member.name != "artwork"
+                    and not member.name.startswith("artwork/")
+                    for member in members
+                ):
                     raise BackupError("Backup contains an unexpected file path")
                 for member in members:
                     if not member.isfile():
