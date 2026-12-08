@@ -562,6 +562,7 @@ async def collection_import_preview(
             "error": None,
             "suggested_system_id": suggested_system.id if suggested_system else None,
             "suggested_region_id": suggested_region.id if suggested_region else None,
+            "suggested_number": await reserve_entry_number(session),
         },
     )
 
@@ -673,19 +674,25 @@ async def collection_import_confirm(
                 and not parsed_image.username
                 and not parsed_image.password
             ):
+                local_artwork = None
+                try:
+                    local_artwork = await cache_cover_image(image_url)
+                except (ValueError, OSError):
+                    local_artwork = None
                 await session.execute(
                     text("""
                         INSERT INTO entry_assets (
-                            collection_entry_id, asset_kind, url, alt_text,
+                            collection_entry_id, asset_kind, url, local_path, alt_text,
                             source_provider_id, sort_order
                         ) VALUES (
-                            :entry_id, 'cover', :image_url, :alt_text,
+                            :entry_id, 'cover', :image_url, :local_path, :alt_text,
                             :provider_id, 0
                         )
                     """),
                     {
                         "entry_id": record.id,
                         "image_url": image_url,
+                        "local_path": local_artwork,
                         "alt_text": f"Artwork for {display_name}",
                         "provider_id": provider_id,
                     },
@@ -949,3 +956,14 @@ async def collection_update_tracking(
         await session.rollback()
         raise HTTPException(status_code=409, detail="Could not update PriceCharting tracking")
     return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+
+
+@router.get("/artwork/{filename}")
+async def cached_artwork(filename: str):
+    import re
+    if not re.fullmatch(r"[a-f0-9]{32}\\.(?:jpg|png|webp|gif)", filename):
+        raise HTTPException(status_code=404, detail="Artwork not found")
+    path = Path(settings.artwork_dir) / filename
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Artwork not found")
+    return FileResponse(path)
