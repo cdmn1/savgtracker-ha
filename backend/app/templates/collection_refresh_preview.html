@@ -5,6 +5,7 @@
 {% if error %}<div class="alert">{{ error }}</div>{% endif %}
 <form class="form-card" method="post" action="collection/{{ entry.id }}/refresh-vgcollect/apply">
   <input type="hidden" name="source_url" value="{{ preview.source_url }}">
+  <input type="hidden" name="image_url" value="{{ preview.image_url or '' }}">
   {% for key,label in fields %}
     {% if preview.get(key) %}
     <div class="form-section">
