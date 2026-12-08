@@ -1,6 +1,5 @@
 import asyncio
 import ipaddress
-import mimetypes
 import socket
 import uuid
 from pathlib import Path
