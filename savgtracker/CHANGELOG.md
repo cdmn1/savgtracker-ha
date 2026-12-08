@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.13] - 2026-12-08
+
+### Added
+- Replaced automatic-only item numbering with editable, collection-wide unique positive item numbers. New entries suggest the lowest available number; gaps are reused, existing numbers are never renumbered, and the database enforces uniqueness.
+- Added an optional per-copy Condition dropdown: Sealed, Mint, Very good, Good, Reasonable, Poor or Terrible. Condition is independent for every physical copy and is not changed by audits.
+- Added persistent local artwork caching for VGCollect covers. Images are downloaded during import confirmation, validated as public HTTPS image files, and served from the app configuration folder rather than hotlinked from VGCollect.
+- Added a review-first Refresh VGCollect data action for entries with a saved VGCollect source. Each available metadata field can be selected individually; personal copy data, aliases, condition, contents, PriceCharting and audit history are excluded.
+- Added an app-specific persistent configuration folder with `artwork/`, `backups/` and `exports/` directories.
+- Added compressed PostgreSQL custom-format backups, timestamped `.tar.gz` archives, automatic backups, configurable interval and retention, backup history, download, archive validation and confirmed restore. Restore always creates a compressed safety backup first and reapplies forward migrations.
+
+### Data and upgrade notes
+- Added a forward-only migration to remove the identity-only restriction from `entry_number`, add optional `condition`, and add a local artwork path to asset metadata. Existing entry numbers, UUIDs, relationships, contents and audit history are preserved.
+- No database reset or data import is required. Existing records retain their current item numbers and have an unset condition until edited.
+
 ## [0.1.12] - 2026-12-05
 
 ### Changed
