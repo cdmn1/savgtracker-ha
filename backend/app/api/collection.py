@@ -13,7 +13,6 @@ from app.core.config import get_settings
 from app.db.session import get_session
 from app.models.collection import AuditEvent, CollectionEntry, EntryContent
 from app.models.taxonomy import MediaFormat
-from app.services.numbering import reserve_entry_number
 from app.schemas.collection import (
     AuditCreate,
     AuditRead,
@@ -22,6 +21,7 @@ from app.schemas.collection import (
     CollectionEntryUpdate,
     EntryContentUpdate,
 )
+from app.services.numbering import reserve_entry_number
 
 router = APIRouter(prefix="/api/collection", tags=["collection"])
 settings = get_settings()
