@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.collection import ContentStatus, RelationshipKind, TrackerStatus
 
-
 CONDITION_PATTERN = r"^(Sealed|Mint|Very good|Good|Reasonable|Poor|Terrible)$"
 
 
