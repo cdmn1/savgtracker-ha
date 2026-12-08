@@ -22,7 +22,7 @@ Proposed runtime:
 - **Persistence:** SQLAlchemy 2.x with PostgreSQL.
 - **Migrations:** Alembic. The SQL migration in `database/migrations` documents the initial target schema.
 - **UI:** Server-rendered HTML with progressive enhancement (HTMX or equivalent). This avoids a separate frontend build/runtime for the first release while keeping interactions responsive.
-- **Background work:** No general-purpose queue in the first milestone. A later import task can be synchronous and bounded, or introduce a worker only if measured need justifies it.
+- **Background work:** VGCollect import and refresh are bounded single-page requests. A lightweight in-process scheduler creates database backups at the configured interval; it does not crawl external catalogues.
 - **Packaging:** Docker image and Compose for development; Home Assistant add-on packaging as a deployment layer, not a separate application implementation.
 
 Keep the application independent of Home Assistant. HA-specific configuration, ingress, persistence mounts, health checks and lifecycle integration belong in a thin packaging layer.
@@ -52,7 +52,7 @@ The following are always user-owned and must not be overwritten by an importer:
 
 - Friendly name
 - Duplicate/variant relationship
-- Purchase amount, currency, date and vendor
+- Condition, purchase amount, currency, date and vendor
 - Vendor comments and item comments
 - Physical contents statuses and descriptions
 - PriceCharting tracking status and URL
@@ -69,7 +69,7 @@ A provider adapter must not be able to write directly to personal-copy fields.
 
 A `collection_entry` represents one physical object/copy, not an abstract game and not a release shared by multiple copies.
 
-- Each entry receives a generated UUID and a human-friendly sequential entry number.
+- Each entry receives a permanent UUID and a collection-wide unique positive item number. The lowest free positive number is suggested for new entries; users may assign or edit numbers, gaps are allowed, and existing records are never renumbered automatically.
 - Two copies of the same edition are two rows with independent contents, condition notes, purchase details and audit dates.
 - A nullable self-reference links a child entry to a user-selected main entry.
 - Relationship kind is either `duplicate` or `variant`. No relationship means independent.
@@ -102,7 +102,7 @@ Provider adapters are isolated and versionable. Initial URL import target: VGCol
 - Use parameterized ORM/database operations.
 - URL import must enforce HTTPS, provider/domain allowlists, redirect revalidation, private/reserved IP blocking, response-size limits and timeouts to mitigate SSRF.
 - Store secrets in environment/HA secret configuration, never in the repository.
-- Backups must be written to a user-configurable persistent location and must not be exposed as a web directory.
+- Backups and artwork are written to the writable app-specific Home Assistant configuration mount (`/config` in the container) and must not be exposed as a web directory. PostgreSQL custom-format dumps are compressed and wrapped in timestamped `.tar.gz` archives.
 - Database schema changes must use migrations. Never recreate or reset the database as an upgrade strategy.
 - Health checks should distinguish application readiness from database availability.
 - Preserve user data across container replacement and add-on upgrades.
@@ -125,7 +125,7 @@ The add-on will use persistent storage for PostgreSQL data and a separately conf
 5. **Catalogue checklists:** manual catalogue releases and ownership matching, regional filters and parent aggregation.
 6. **URL intake:** provider adapter interface, single-page preview, explicit import confirmation.
 7. **Dashboard and audits:** distinct coverage metrics, audit filters and one-click audit date.
-8. **Home Assistant packaging:** AMD64 image, ingress, persistent data, configurable backups and upgrade-safe migrations.
+8. **Home Assistant packaging:** AMD64 image, ingress, persistent data, local artwork cache, compressed scheduled backups and upgrade-safe migrations.
 
 ## 11. Architecture decisions
 
