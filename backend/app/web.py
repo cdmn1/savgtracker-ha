@@ -961,7 +961,7 @@ async def collection_update_tracking(
 @router.get("/artwork/{filename}")
 async def cached_artwork(filename: str):
     import re
-    if not re.fullmatch(r"[a-f0-9]{32}\\.(?:jpg|png|webp|gif)", filename):
+    if not re.fullmatch(r"[a-f0-9]{32}\.(?:jpg|png|webp|gif)", filename):
         raise HTTPException(status_code=404, detail="Artwork not found")
     path = Path(settings.artwork_dir) / filename
     if not path.is_file():
@@ -1053,10 +1053,10 @@ async def collection_refresh_vgcollect_apply(
     if form.get("apply_region") == "on":
         entry.region_id = optional_uuid(form.get("region_id"))
     if form.get("apply_image") == "on":
-        fresh = await fetch_vgcollect_item(source_url)
-        if fresh.get("image_url"):
+        image_url = optional_text(form.get("image_url"))
+        if image_url:
             try:
-                local_artwork = await cache_cover_image(fresh["image_url"])
+                local_artwork = await cache_cover_image(image_url)
             except (ValueError, OSError):
                 local_artwork = None
             if local_artwork:
@@ -1069,12 +1069,12 @@ async def collection_refresh_vgcollect_apply(
                     await session.execute(text("""
                         UPDATE entry_assets SET url=:url, local_path=:local_path
                         WHERE id=:asset_id
-                    """), {"url": fresh["image_url"], "local_path": local_artwork, "asset_id": asset_id})
+                    """), {"url": image_url, "local_path": local_artwork, "asset_id": asset_id})
                 else:
                     await session.execute(text("""
                         INSERT INTO entry_assets (collection_entry_id, asset_kind, url, local_path, alt_text, source_provider_id)
                         VALUES (:entry_id, 'cover', :url, :local_path, :alt, :provider_id)
-                    """), {"entry_id": entry_id, "url": fresh["image_url"], "local_path": local_artwork, "alt": f"Artwork for {entry.display_name}", "provider_id": provider_id})
+                    """), {"entry_id": entry_id, "url": image_url, "local_path": local_artwork, "alt": f"Artwork for {entry.display_name}", "provider_id": provider_id})
     await session.execute(text("""
         UPDATE entry_source_records SET imported_at=now()
         WHERE collection_entry_id=:entry_id AND source_url=:source_url
