@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -25,6 +25,8 @@ from app.models.collection import (
     TrackerStatus,
 )
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
+from app.services.artwork import cache_cover_image
+from app.services.numbering import reserve_entry_number
 from app.services.url_import import (
     ImportPageError,
     fetch_vgcollect_item,
@@ -395,10 +397,12 @@ async def collection_new(
     session: AsyncSession = Depends(get_session),
 ):
     context = await taxonomy_context(session)
+    suggested_number = await reserve_entry_number(session)
+    await session.rollback()
     return templates.TemplateResponse(
         request=request,
         name="collection_new.html",
-        context=context | {"error": None},
+        context=context | {"error": None, "suggested_number": suggested_number},
     )
 
 
@@ -416,7 +420,12 @@ async def collection_create(
         if item_type_id is None:
             raise ValueError("Choose an item type")
         purchase_date_text = optional_text(form.get("purchase_date"))
+        condition = optional_text(form.get("condition"))
+        if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
+            raise ValueError("Choose a valid item condition")
         record = CollectionEntry(
+            entry_number=await reserve_entry_number(session, optional_int(form.get("entry_number"))),
+            condition=condition,
             display_name=display_name,
             friendly_name=optional_text(form.get("friendly_name")),
             item_type_id=item_type_id,
@@ -461,7 +470,7 @@ async def collection_create(
         return templates.TemplateResponse(
             request=request,
             name="collection_new.html",
-            context=context | {"error": str(exc)},
+            context=context | {"error": str(exc), "suggested_number": await reserve_entry_number(session)},
             status_code=400,
         )
 
@@ -599,7 +608,12 @@ async def collection_import_confirm(
         if release_year is not None and not 1950 <= release_year <= 2200:
             raise ValueError("Release year must be between 1950 and 2200")
 
+        condition = optional_text(form.get("condition"))
+        if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
+            raise ValueError("Choose a valid item condition")
         record = CollectionEntry(
+            entry_number=await reserve_entry_number(session, optional_int(form.get("entry_number"))),
+            condition=condition,
             display_name=display_name,
             item_type_id=item_type_id,
             system_id=system_id,
@@ -717,7 +731,7 @@ async def collection_detail(
     )).mappings())
     source_assets = list((await session.execute(
         text("""
-            SELECT asset.url, asset.alt_text
+            SELECT asset.url, asset.local_path, asset.alt_text
             FROM entry_assets AS asset
             WHERE asset.collection_entry_id = :entry_id AND asset.asset_kind = 'cover'
             ORDER BY asset.sort_order
@@ -775,6 +789,11 @@ async def collection_update_details(
             detail="Choose duplicate or variant for the relationship",
         )
 
+    entry.entry_number = await reserve_entry_number(session, optional_int(form.get("entry_number")), exclude_id=entry.id)
+    condition = optional_text(form.get("condition"))
+    if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
+        raise HTTPException(status_code=400, detail="Choose a valid item condition")
+    entry.condition = condition
     entry.display_name = display_name
     entry.friendly_name = optional_text(form.get("friendly_name"))
     entry.item_type_id = item_type_id
