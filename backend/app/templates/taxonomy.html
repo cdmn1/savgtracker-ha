@@ -11,17 +11,18 @@
 <div class="taxonomy-grid">
   <section class="panel">
     <h2>Regions</h2>
+    <p class="hint taxonomy-order-hint">Display order controls where entries appear in lists and selection menus. Lower numbers appear first.</p>
     <form class="taxonomy-add" method="post" action="taxonomy/regions">
       <input name="code" placeholder="Code (e.g. PAL)" required>
       <input name="name" placeholder="Region name" required>
-      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <input name="sort_order" type="number" value="0" aria-label="Display order" title="Display order — lower numbers appear first">
       <button class="button" type="submit">Add region</button>
     </form>
     {% for region in regions %}
       <form class="taxonomy-row" method="post" action="taxonomy/regions/{{ region.id }}/update">
         <input name="code" value="{{ region.code }}" aria-label="Code" required>
         <input name="name" value="{{ region.name }}" aria-label="Name" required>
-        <input name="sort_order" type="number" value="{{ region.sort_order }}" aria-label="Sort order">
+        <input name="sort_order" type="number" value="{{ region.sort_order }}" aria-label="Display order" title="Display order — lower numbers appear first">
         <label class="active-toggle"><input type="checkbox" name="is_active" {% if region.is_active %}checked{% endif %}> Active</label>
         <button class="button secondary" type="submit">Save</button>
       </form>
@@ -30,6 +31,7 @@
 
   <section class="panel">
     <h2>Systems / platforms</h2>
+    <p class="hint taxonomy-order-hint">Display order controls where entries appear in lists and selection menus. Lower numbers appear first.</p>
     <form class="taxonomy-add vertical" method="post" action="taxonomy/systems">
       <input name="name" placeholder="System name" required>
       <input name="code" placeholder="Optional code">
@@ -41,7 +43,7 @@
         <option value="">No region</option>
         {% for region in regions %}<option value="{{ region.id }}">{{ region.name }}</option>{% endfor %}
       </select>
-      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <input name="sort_order" type="number" value="0" aria-label="Display order" title="Display order — lower numbers appear first">
       <button class="button" type="submit">Add system</button>
     </form>
     {% for system in systems %}
@@ -60,7 +62,7 @@
             <option value="{{ region.id }}" {% if system.region_id == region.id %}selected{% endif %}>{{ region.name }}</option>
           {% endfor %}
         </select>
-        <input name="sort_order" type="number" value="{{ system.sort_order }}" aria-label="Sort order">
+        <input name="sort_order" type="number" value="{{ system.sort_order }}" aria-label="Display order" title="Display order — lower numbers appear first">
         <label class="active-toggle"><input type="checkbox" name="is_active" {% if system.is_active %}checked{% endif %}> Active</label>
         <button class="button secondary" type="submit">Save</button>
       </form>
@@ -72,17 +74,18 @@
 
   <section class="panel">
     <h2>Media formats</h2>
+    <p class="hint taxonomy-order-hint">Display order controls where entries appear in lists and selection menus. Lower numbers appear first.</p>
     <form class="taxonomy-add" method="post" action="taxonomy/media-formats">
       <input name="code" placeholder="Code" required>
       <input name="name" placeholder="Format name" required>
-      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <input name="sort_order" type="number" value="0" aria-label="Display order" title="Display order — lower numbers appear first">
       <button class="button" type="submit">Add format</button>
     </form>
     {% for media in media_formats %}
       <form class="taxonomy-row" method="post" action="taxonomy/media-formats/{{ media.id }}/update">
         <input name="code" value="{{ media.code }}" aria-label="Code" required>
         <input name="name" value="{{ media.name }}" aria-label="Name" required>
-        <input name="sort_order" type="number" value="{{ media.sort_order }}" aria-label="Sort order">
+        <input name="sort_order" type="number" value="{{ media.sort_order }}" aria-label="Display order" title="Display order — lower numbers appear first">
         <label class="active-toggle"><input type="checkbox" name="is_active" {% if media.is_active %}checked{% endif %}> Active</label>
         <button class="button secondary" type="submit">Save</button>
       </form>
@@ -91,6 +94,7 @@
 
   <section class="panel">
     <h2>Item types</h2>
+    <p class="hint taxonomy-order-hint">Display order controls where entries appear in lists and selection menus. Lower numbers appear first.</p>
     <form class="taxonomy-add vertical" method="post" action="taxonomy/types">
       <input name="code" placeholder="Code" required>
       <input name="name" placeholder="Type name" required>
@@ -100,7 +104,7 @@
           <option value="{{ item_type.id }}">{{ item_type.name }}</option>
         {% endfor %}
       </select>
-      <input name="sort_order" type="number" value="0" aria-label="Sort order">
+      <input name="sort_order" type="number" value="0" aria-label="Display order" title="Display order — lower numbers appear first">
       <button class="button" type="submit">Add type</button>
     </form>
     {% for item_type in item_types %}
@@ -113,7 +117,7 @@
             <option value="{{ parent.id }}" {% if item_type.parent_id == parent.id %}selected{% endif %}>{{ parent.name }}</option>
           {% endfor %}
         </select>
-        <input name="sort_order" type="number" value="{{ item_type.sort_order }}" aria-label="Sort order">
+        <input name="sort_order" type="number" value="{{ item_type.sort_order }}" aria-label="Display order" title="Display order — lower numbers appear first">
         <label class="active-toggle"><input type="checkbox" name="is_active" {% if item_type.is_active %}checked{% endif %}> Active</label>
         <button class="button secondary" type="submit">Save</button>
       </form>
