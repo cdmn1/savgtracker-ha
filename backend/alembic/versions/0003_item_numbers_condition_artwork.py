@@ -4,7 +4,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0003_item_numbers_condition_artwork"
+revision = "0003_item_condition_artwork"
 down_revision = "0002_enable_vgcollect"
 branch_labels = None
 depends_on = None
