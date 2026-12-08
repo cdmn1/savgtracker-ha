@@ -3,11 +3,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
+
 from app.core.config import get_settings
 from app.services.backups import BackupError, create_backup, list_backups, restore_backup
 from app.web import templates
 
 router = APIRouter(tags=["backups"])
+
+
 @router.get("/backups")
 async def backup_page(request: Request):
     return templates.TemplateResponse(
