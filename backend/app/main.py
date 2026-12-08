@@ -1,3 +1,8 @@
+import asyncio
+import logging
+import time
+from datetime import datetime
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -5,11 +10,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.collection import router as collection_router
+from app.backup_web import router as backup_router
 from app.api.taxonomy import router as taxonomy_router
 from app.core.config import get_settings
 from app.db.session import engine
 from app.web import STATIC_DIR
 from app.web import router as web_router
+from app.services.backups import BackupError, create_backup, list_backups
 
 settings = get_settings()
 
@@ -23,6 +30,7 @@ app = FastAPI(
 app.include_router(taxonomy_router)
 app.include_router(collection_router)
 app.include_router(web_router)
+app.include_router(backup_router)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
@@ -75,3 +83,31 @@ async def home_assistant_ingress(request: Request, call_next):
     ):
         response.headers["location"] = f"{ingress_path}{location}"
     return response
+
+
+async def _scheduled_backups() -> None:
+    while True:
+        await asyncio.sleep(60)
+        try:
+            backups = list_backups()
+            interval = max(1, settings.backup_interval_hours) * 3600
+            if not backups or time.time() - backups[0]["created"].timestamp() >= interval:
+                await create_backup()
+        except BackupError:
+            logging.exception("Scheduled SAVG Tracker backup failed")
+
+
+@app.on_event("startup")
+async def start_backup_scheduler() -> None:
+    app.state.backup_scheduler = asyncio.create_task(_scheduled_backups())
+
+
+@app.on_event("shutdown")
+async def stop_backup_scheduler() -> None:
+    task = getattr(app.state, "backup_scheduler", None)
+    if task:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
