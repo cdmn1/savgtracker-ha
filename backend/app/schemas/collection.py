@@ -79,7 +79,7 @@ class CollectionEntryCreate(BaseModel):
 
 class CollectionEntryUpdate(BaseModel):
     entry_number: Optional[int] = Field(default=None, ge=1)
-    condition: Optional[str] = Field(default=None, pattern=r"^(Sealed|Mint|Very good|Good|Reasonable|Poor|Terrible)$")
+    condition: Optional[str] = Field(default=None, pattern=CONDITION_PATTERN)
     display_name: Optional[str] = Field(default=None, min_length=1)
     friendly_name: Optional[str] = None
     item_type_id: Optional[uuid.UUID] = None
