@@ -1118,9 +1118,14 @@ async def collection_refresh_vgcollect_apply(
                 """), {"entry_id": entry_id})
                 if asset_id:
                     await session.execute(text("""
-                        UPDATE entry_assets SET url=:url, local_path=:local_path
+                        UPDATE entry_assets
+                        SET url=:url, local_path=:local_path
                         WHERE id=:asset_id
-                    """), {"url": image_url, "local_path": local_artwork, "asset_id": asset_id})
+                    """), {
+                        "url": image_url,
+                        "local_path": local_artwork,
+                        "asset_id": asset_id,
+                    })
                 else:
                     await session.execute(text("""
                         INSERT INTO entry_assets (collection_entry_id, asset_kind, url, local_path, alt_text, source_provider_id)
