@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Backups · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">DATA SAFETY</p><h1>Backups</h1><p class="muted">Compressed PostgreSQL backups stored in your Home Assistant app configuration folder.</p></div>
+</section>
+{% if success %}<div class="alert" style="border-color:#28634d;background:#17382f;color:#b8f1d8">Backup operation completed: {{ success }}</div>{% endif %}
+<section class="panel">
+  <h2>Create a backup</h2>
+  <p>Database dumps use PostgreSQL's compressed custom format and are wrapped in a compressed archive. Artwork is stored separately unless you include it.</p>
+  <form method="post" action="backups/create">
+    <label class="check-option"><input type="checkbox" name="include_artwork"> Include cached artwork in this backup</label>
+    <div class="form-actions"><button class="button" type="submit">Create backup now</button></div>
+  </form>
+  <p class="hint">Automatic backups run every {{ settings.backup_interval_hours if settings else 24 }} hours. The {{ settings.backup_retention if settings else 10 }} newest backups are retained.</p>
+</section>
+<section class="panel section">
+  <h2>Backup history</h2>
+  {% if backups %}
+    <div class="table-wrap"><table><thead><tr><th>File</th><th>Created</th><th>Size</th><th>Actions</th></tr></thead><tbody>
+    {% for backup in backups %}
+      <tr><td>{{ backup.name }}</td><td>{{ backup.created.strftime("%Y-%m-%d %H:%M:%S %Z") }}</td><td>{{ (backup.size / 1024 / 1024)|round(2) }} MB</td><td><a href="backups/download/{{ backup.name }}">Download</a>
+      <form method="post" action="backups/restore/{{ backup.name }}" style="display:inline" onsubmit="return confirm('Restore this backup? Current database will first be backed up. This replaces current collection data.');">
+        <input type="hidden" name="confirm" value="yes"><button class="button secondary" type="submit">Restore</button>
+      </form></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<p class="muted">No backups have been created yet.</p>{% endif %}
+</section>
+{% endblock %}

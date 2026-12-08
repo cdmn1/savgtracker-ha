@@ -22,6 +22,8 @@
   <section class="form-section">
     <h2>Identity and release</h2>
     <div class="form-grid">
+      <label>Item number<input type="number" name="entry_number" min="1" step="1" value="{{ suggested_number }}" required></label>
+      <label>Condition<select name="condition"><option value="">Not specified</option><option>Sealed</option><option>Mint</option><option>Very good</option><option>Good</option><option>Reasonable</option><option>Poor</option><option>Terrible</option></select></label>
       <label class="wide">Main display name<input name="display_name" required value="{{ preview.display_name or '' }}"></label>
       <label>Type
         <select name="item_type_id" required>

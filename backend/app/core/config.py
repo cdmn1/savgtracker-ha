@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     timezone: str = "Europe/Lisbon"
     ingress_only: bool = False
+    backup_dir: str = "/config/backups"
+    artwork_dir: str = "/config/artwork"
+    export_dir: str = "/config/exports"
+    backup_interval_hours: int = 24
+    backup_retention: int = 10
 
 
 @lru_cache

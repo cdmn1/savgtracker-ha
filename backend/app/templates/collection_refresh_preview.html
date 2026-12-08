@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Refresh VGCollect data · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">SOURCE UPDATE / REVIEW</p><h1>Review VGCollect changes</h1><p class="muted">Nothing has been changed. Select only the fields you want to update, edit their values if needed, then apply.</p></div></section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<form class="form-card" method="post" action="collection/{{ entry.id }}/refresh-vgcollect/apply">
+  <input type="hidden" name="source_url" value="{{ preview.source_url }}">
+  <input type="hidden" name="image_url" value="{{ preview.image_url or '' }}">
+  {% for key,label in fields %}
+    {% if preview.get(key) %}
+    <div class="form-section">
+      <label class="check-option"><input type="checkbox" name="apply_{{ key }}"> Update {{ label }}</label>
+      <label>{{ label }}
+        {% if key == "description" %}<textarea name="{{ key }}" rows="3">{{ preview.get(key) }}</textarea>
+        {% elif key in ["release_year"] %}<input type="number" name="{{ key }}" min="1950" max="2200" value="{{ preview.get(key) }}">
+        {% else %}<input name="{{ key }}" value="{{ preview.get(key) }}">{% endif %}
+      </label>
+      <p class="muted">Current: {{ current.get(key) or "—" }}</p>
+      <p class="muted">Fetched: {{ preview.get(key) }}</p>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% if preview.system_name %}
+  <div class="form-section"><label class="check-option"><input type="checkbox" name="apply_system"> Update system</label>
+    <select name="system_id"><option value="">Not assigned</option>{% for system in systems %}<option value="{{ system.id }}" {% if suggested_system_id == system.id %}selected{% endif %}>{{ system.name }}</option>{% endfor %}</select>
+    <p class="muted">Current: {{ entry.system.name if entry.system else "—" }} · Suggested: {{ preview.system_name }}</p>
+  </div>{% endif %}
+  {% if preview.region_code %}
+  <div class="form-section"><label class="check-option"><input type="checkbox" name="apply_region"> Update region</label>
+    <select name="region_id"><option value="">Not specified</option>{% for region in regions %}<option value="{{ region.id }}" {% if suggested_region_id == region.id %}selected{% endif %}>{{ region.name }}</option>{% endfor %}</select>
+    <p class="muted">Current: {{ entry.region.name if entry.region else "—" }} · Fetched: {{ preview.region_code }}</p>
+  </div>{% endif %}
+  {% if preview.image_url %}
+  <div class="form-section"><label class="check-option"><input type="checkbox" name="apply_image"> Replace cover artwork</label><img src="{{ preview.image_url }}" alt="New VGCollect artwork preview" style="max-width:180px;max-height:240px;object-fit:contain"><p class="muted">The new cover is cached locally before the existing cover is replaced.</p></div>
+  {% endif %}
+  <div class="form-actions"><a class="button secondary" href="collection/{{ entry.id }}">Cancel</a><button class="button" type="submit">Apply selected changes</button></div>
+</form>
+{% endblock %}

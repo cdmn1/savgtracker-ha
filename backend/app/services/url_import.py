@@ -242,6 +242,8 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
         ),
         "release_year": year_match.group(1) if year_match else None,
         "publisher": publisher,
+        "developer": first(product.get("manufacturer"), parser.label_values.get("developer")),
+        "genre": first(product.get("genre"), parser.label_values.get("genre")),
         "system_name": platform,
         "region_code": region_code,
     }

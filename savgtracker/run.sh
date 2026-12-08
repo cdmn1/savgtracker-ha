@@ -3,14 +3,23 @@ set -eu
 
 CONFIG_PATH="/data/options.json"
 TIMEZONE="Europe/Lisbon"
+BACKUP_INTERVAL_HOURS=24
+BACKUP_RETENTION=10
 APP_VERSION="${SAVGTRACKER_APP_VERSION:-unknown}"
 
 if [ -f "$CONFIG_PATH" ]; then
     TIMEZONE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("timezone") or "Europe/Lisbon")' "$CONFIG_PATH")"
+    BACKUP_INTERVAL_HOURS="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("backup_interval_hours",24))' "$CONFIG_PATH")"
+    BACKUP_RETENTION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("backup_retention",10))' "$CONFIG_PATH")"
 fi
 
 export TZ="$TIMEZONE"
 export SAVGTRACKER_TIMEZONE="$TIMEZONE"
+export SAVGTRACKER_BACKUP_DIR="/config/backups"
+export SAVGTRACKER_ARTWORK_DIR="/config/artwork"
+export SAVGTRACKER_EXPORT_DIR="/config/exports"
+export SAVGTRACKER_BACKUP_INTERVAL_HOURS="$BACKUP_INTERVAL_HOURS"
+export SAVGTRACKER_BACKUP_RETENTION="$BACKUP_RETENTION"
 export SAVGTRACKER_INGRESS_ONLY="${SAVGTRACKER_INGRESS_ONLY:-true}"
 export SAVGTRACKER_DATABASE_URL="postgresql+asyncpg://savgtracker@127.0.0.1:5432/savgtracker"
 export POSTGRES_DB="savgtracker"
@@ -18,7 +27,7 @@ export POSTGRES_USER="savgtracker"
 export POSTGRES_HOST_AUTH_METHOD="trust"
 export PGDATA="/data/postgres"
 
-mkdir -p /data "$PGDATA"
+mkdir -p /data "$PGDATA" /config/artwork /config/backups /config/exports
 
 echo "============================================================"
 echo "  SAVG TRACKER HA"

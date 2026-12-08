@@ -15,10 +15,11 @@
   <section class="panel">
     <h2>Item details</h2>
     {% for asset in source_assets %}
-      <img src="{{ asset.url }}" alt="{{ asset.alt_text or entry.display_name }}" style="max-width:180px;max-height:240px;object-fit:contain">
+      <img src="{% if asset.local_path %}artwork/{{ asset.local_path }}{% else %}static/cover-unavailable.svg{% endif %}" alt="{{ asset.alt_text or entry.display_name }}" style="max-width:180px;max-height:240px;object-fit:contain">
     {% endfor %}
     <dl class="details">
       <dt>Type</dt><dd>{{ entry.item_type.name }}</dd>
+      <dt>Condition</dt><dd>{{ entry.condition or "—" }}</dd>
       <dt>System</dt><dd>{{ entry.system.name if entry.system else "—" }}</dd>
       <dt>Region</dt><dd>{{ entry.region.name if entry.region else "—" }}</dd>
       <dt>Release year</dt><dd>{{ entry.release_year or "—" }}</dd>
@@ -35,6 +36,7 @@
     </dl>
     {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
     {% if source_records %}
+      <form method="post" action="collection/{{ entry.id }}/refresh-vgcollect/preview" class="form-actions"><button class="button secondary" type="submit">Refresh VGCollect data</button></form>
       <h3>Source references</h3>
       <ul>{% for source in source_records %}<li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.provider_name }} — original item page</a></li>{% endfor %}</ul>
     {% endif %}
@@ -88,6 +90,8 @@
   <h2>Edit item details</h2>
   <form method="post" action="collection/{{ entry.id }}/details">
     <div class="form-grid">
+      <label>Item number<input type="number" name="entry_number" min="1" step="1" value="{{ entry.entry_number }}" required></label>
+      <label>Condition<select name="condition"><option value="" {% if not entry.condition %}selected{% endif %}>Not specified</option>{% for condition in ["Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"] %}<option value="{{ condition }}" {% if entry.condition == condition %}selected{% endif %}>{{ condition }}</option>{% endfor %}</select></label>
       <label class="wide">Main display name<input name="display_name" value="{{ entry.display_name }}" required></label>
       <label class="wide">Friendly name / alias<input name="friendly_name" value="{{ entry.friendly_name or '' }}"></label>
       <label>Type

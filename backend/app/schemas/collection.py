@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.collection import ContentStatus, RelationshipKind, TrackerStatus
 
+CONDITION_PATTERN = r"^(Sealed|Mint|Very good|Good|Reasonable|Poor|Terrible)$"
+
 
 class ContentComponent(str, Enum):
     BOX = "box"
@@ -44,6 +46,8 @@ class MediaFormatSummary(BaseModel):
 
 
 class CollectionEntryCreate(BaseModel):
+    entry_number: Optional[int] = Field(default=None, ge=1)
+    condition: Optional[str] = Field(default=None, pattern=CONDITION_PATTERN)
     display_name: str = Field(min_length=1)
     friendly_name: Optional[str] = None
     item_type_id: uuid.UUID
@@ -73,6 +77,8 @@ class CollectionEntryCreate(BaseModel):
 
 
 class CollectionEntryUpdate(BaseModel):
+    entry_number: Optional[int] = Field(default=None, ge=1)
+    condition: Optional[str] = Field(default=None, pattern=CONDITION_PATTERN)
     display_name: Optional[str] = Field(default=None, min_length=1)
     friendly_name: Optional[str] = None
     item_type_id: Optional[uuid.UUID] = None
@@ -106,6 +112,7 @@ class CollectionEntryRead(BaseModel):
 
     id: uuid.UUID
     entry_number: int
+    condition: Optional[str]
     display_name: str
     friendly_name: Optional[str]
     item_type_id: uuid.UUID

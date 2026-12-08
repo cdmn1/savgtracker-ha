@@ -25,6 +25,7 @@
         <a href="./" class="{% if request.url.path.rstrip('/') == '' or request.url.path.rstrip('/') == '/' %}active{% endif %}"><span class="nav-icon">⌂</span> Overview</a>
         <a href="collection" class="{% if '/collection' in request.url.path %}active{% endif %}"><span class="nav-icon">▦</span> My collection</a>
         <a href="taxonomy" class="{% if '/taxonomy' in request.url.path %}active{% endif %}"><span class="nav-icon">⚙</span> Catalogue setup</a>
+        <a href="backups" class="{% if '/backups' in request.url.path %}active{% endif %}"><span class="nav-icon">▣</span> Backups</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-note"><span class="note-dot"></span><span><strong>Personal archive</strong><small>Your physical collection, organised.</small></span></div>

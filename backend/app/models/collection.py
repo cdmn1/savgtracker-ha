@@ -11,7 +11,6 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
-    Identity,
     Numeric,
     SmallInteger,
     String,
@@ -70,7 +69,7 @@ class CollectionEntry(Base):
     __tablename__ = "collection_entries"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    entry_number: Mapped[int] = mapped_column(BigInteger, Identity(always=True), unique=True)
+    entry_number: Mapped[int] = mapped_column(BigInteger, nullable=False, unique=True)
     display_name: Mapped[str] = mapped_column(Text)
     friendly_name: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     item_type_id: Mapped[uuid.UUID] = mapped_column(
@@ -104,6 +103,7 @@ class CollectionEntry(Base):
     developer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     genre: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    condition: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     condition_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     purchase_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(12, 2), nullable=True)
     purchase_currency: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)

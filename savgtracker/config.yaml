@@ -1,6 +1,6 @@
 name: "SAVG Tracker"
 slug: "savgtracker"
-version: "0.1.12"
+version: "0.1.13"
 description: "Physical video game and hardware collection manager"
 url: "https://github.com/cdmn1/savgtracker-ha"
 image: "ghcr.io/cdmn1/savgtracker-ha-{arch}"
@@ -14,8 +14,15 @@ ingress_port: 8000
 ingress_stream: false
 panel_icon: mdi:gamepad-variant
 panel_title: SAVG Tracker
+map:
+  - type: addon_config
+    read_only: false
 watchdog: "http://[HOST]:8000/api/ready"
 options:
   timezone: "Europe/Lisbon"
+  backup_interval_hours: 24
+  backup_retention: 10
 schema:
   timezone: str
+  backup_interval_hours: int(1,168)
+  backup_retention: int(1,100)
