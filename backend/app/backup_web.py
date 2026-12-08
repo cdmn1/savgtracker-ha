@@ -2,28 +2,24 @@ import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
-from jinja2 import Environment, FileSystemLoader, select_autoescape
-
+from fastapi.responses import FileResponse, RedirectResponse
 from app.core.config import get_settings
+from app.web import templates
 from app.services.backups import BackupError, create_backup, list_backups, restore_backup
 
 router = APIRouter(tags=["backups"])
-templates = Environment(
-    loader=FileSystemLoader(Path(__file__).resolve().parent / "templates"),
-    autoescape=select_autoescape(["html"]),
-)
-
-
 @router.get("/backups")
 async def backup_page(request: Request):
-    return HTMLResponse(templates.get_template("backups.html").render(
+    return templates.TemplateResponse(
         request=request,
-        settings=get_settings(),
-        backups=list_backups(),
-        success=request.query_params.get("created") or ("Restore completed. A safety backup was created first." if request.query_params.get("restored") else None),
-        error=None,
-    ))
+        name="backups.html",
+        context={
+            "settings": get_settings(),
+            "backups": list_backups(),
+            "success": request.query_params.get("created") or ("Restore completed. A safety backup was created first." if request.query_params.get("restored") else None),
+            "error": None,
+        },
+    )
 
 
 @router.post("/backups/create")
