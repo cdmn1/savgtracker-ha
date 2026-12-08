@@ -10,7 +10,12 @@ import httpx
 from app.core.config import get_settings
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
-ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+ALLOWED_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+}
 
 
 async def cache_cover_image(url: str) -> str:
