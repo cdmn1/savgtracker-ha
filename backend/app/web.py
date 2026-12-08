@@ -616,10 +616,13 @@ async def collection_import_confirm(
             raise ValueError("Release year must be between 1950 and 2200")
 
         condition = optional_text(form.get("condition"))
-        if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
+        if condition and condition not in VALID_CONDITIONS:
             raise ValueError("Choose a valid item condition")
         record = CollectionEntry(
-            entry_number=await reserve_entry_number(session, optional_int(form.get("entry_number"))),
+            entry_number=await reserve_entry_number(
+                session,
+                optional_int(form.get("entry_number")),
+            ),
             condition=condition,
             display_name=display_name,
             item_type_id=item_type_id,
@@ -811,8 +814,11 @@ async def collection_update_details(
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     condition = optional_text(form.get("condition"))
-    if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
-        raise HTTPException(status_code=400, detail="Choose a valid item condition")
+    if condition and condition not in VALID_CONDITIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose a valid item condition",
+        )
     entry.condition = condition
     entry.display_name = display_name
     entry.friendly_name = optional_text(form.get("friendly_name"))
@@ -1003,7 +1009,10 @@ async def collection_refresh_vgcollect_preview(
         ORDER BY created_at LIMIT 1
     """), {"entry_id": entry_id})
     if not source_url:
-        raise HTTPException(status_code=404, detail="No saved VGCollect source reference exists")
+        raise HTTPException(
+            status_code=404,
+            detail="No saved VGCollect source reference exists",
+        )
     try:
         preview = await fetch_vgcollect_item(source_url)
     except ImportPageError as exc:
@@ -1018,7 +1027,9 @@ async def collection_refresh_vgcollect_preview(
         item
         for item in context["systems"]
         if hint
-        and "".join(ch for ch in item.name.casefold() if ch.isalnum()).startswith(hint)
+        and "".join(
+            ch for ch in item.name.casefold() if ch.isalnum()
+        ).startswith(hint)
     ]
     system = next(
         (item for item in systems if region and item.region_id == region.id),
@@ -1035,7 +1046,10 @@ async def collection_refresh_vgcollect_preview(
         request=request,
         name="collection_refresh_preview.html",
         context=context | {
-            "entry": entry, "preview": preview, "current": current, "fields": fields,
+            "entry": entry,
+            "preview": preview,
+            "current": current,
+            "fields": fields,
             "suggested_system_id": system.id if system else None,
             "suggested_region_id": region.id if region else None,
             "error": None,
