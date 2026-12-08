@@ -399,7 +399,6 @@ async def collection_new(
 ):
     context = await taxonomy_context(session)
     suggested_number = await reserve_entry_number(session)
-    await session.rollback()
     return templates.TemplateResponse(
         request=request,
         name="collection_new.html",
