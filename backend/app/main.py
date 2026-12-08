@@ -13,8 +13,9 @@ from app.api.taxonomy import router as taxonomy_router
 from app.backup_web import router as backup_router
 from app.core.config import get_settings
 from app.db.session import engine
-from app.services.backups import BackupError, create_backup, list_backups
-from app.web import STATIC_DIR, router as web_router
+from app.services.backups import create_backup, list_backups
+from app.web import STATIC_DIR
+from app.web import router as web_router
 
 settings = get_settings()
 
