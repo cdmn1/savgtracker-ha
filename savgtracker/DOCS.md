@@ -15,11 +15,21 @@ The app is designed for AMD64 Home Assistant installations.
 
 The PostgreSQL database and all collection records are stored in the app's persistent `/data` directory. Restarting or updating the app does not intentionally reset the database.
 
+The app also maps its dedicated Home Assistant app configuration folder to `/config` inside the container. On the Home Assistant host this is normally `/addon_configs/3c89692b_savgtracker/` for this repository installation. SAVG Tracker creates these folders there:
+
+- `artwork/` — locally cached cover images
+- `backups/` — compressed database backups
+- `exports/` — reserved for future collection exports
+
+The folder is app-specific; SAVG Tracker does not need access to your full Home Assistant configuration or other apps' folders.
+
 Do not uninstall the app with the option to remove its data unless you have a separate backup.
 
 ## Settings
 
 - **Timezone:** used for purchase/audit dates and timestamps. Defaults to `Europe/Lisbon`.
+- **Automatic backup interval:** hours between scheduled backups; defaults to 24 (allowed 1–168).
+- **Backup retention:** number of newest backups to keep; defaults to 10 (allowed 1–100).
 
 ## Access and security
 
@@ -27,4 +37,4 @@ The web interface is provided through Home Assistant Ingress. Home Assistant han
 
 ## Backups
 
-A configurable Home Assistant backup destination and in-app backup/restore workflow are planned. Until that is available, use Home Assistant's own app backup facility and retain copies outside the HA host.
+Open **Backups** in the SAVG Tracker navigation to create a backup immediately, review backup history, download an archive or restore one. Backups are compressed PostgreSQL custom-format dumps inside `.tar.gz` archives. You can optionally include the artwork folder. Automatic backups use the configured interval and retention count. Before restoring, SAVG Tracker validates the archive and creates a separate safety backup of the current database. Backup downloads are provided through the app UI; the folders are not exposed as a public directory listing. Keep an additional copy outside the Home Assistant host for disaster recovery.
