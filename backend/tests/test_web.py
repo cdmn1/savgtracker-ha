@@ -317,6 +317,11 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         }
 
     monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
+
+    async def fake_cache(_url: str) -> str:
+        return "a" * 32 + ".jpg"
+
+    monkeypatch.setattr("app.web.cache_cover_image", fake_cache)
     page = client.get("/collection/import")
     assert page.status_code == 200
     assert "Add by link" in page.text
@@ -358,7 +363,8 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     detail = client.get(confirmed.headers["location"])
     assert detail.status_code == 200
     assert "VGCollect — original item page" in detail.text
-    assert "https://cdn.example/cover.jpg" in detail.text
+    assert "artwork/" + ("a" * 32) + ".jpg" in detail.text
+    assert "https://cdn.example/cover.jpg" not in detail.text
     assert "T-88065-50" in detail.text
 
 
@@ -410,3 +416,74 @@ def test_collection_entry_can_be_deleted_and_main_with_linked_variant_is_protect
     deleted_main = client.post(f"/collection/{main['id']}/delete", follow_redirects=False)
     assert deleted_main.status_code == 303
     assert client.get(f"/collection/{main['id']}").status_code == 404
+
+
+
+def test_item_numbers_are_manual_unique_editable_and_condition_is_per_copy(client) -> None:
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/collection",
+        data={
+            "entry_number": "987654",
+            "display_name": "Flexible Number Test",
+            "item_type_id": software["id"],
+            "condition": "Mint",
+            "purchase_currency": "EUR",
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    detail = client.get(created.headers["location"])
+    assert "Mint" in detail.text
+    assert "987654" in detail.text
+
+    duplicate = client.post(
+        "/collection",
+        data={
+            "entry_number": "987654",
+            "display_name": "Duplicate Number Test",
+            "item_type_id": software["id"],
+        },
+        follow_redirects=False,
+    )
+    assert duplicate.status_code == 400
+    assert "already in use" in duplicate.text
+
+    entry_id = created.headers["location"].rsplit("/", 1)[-1]
+    edited = client.post(
+        f"/collection/{entry_id}/details",
+        data={
+            "entry_number": "987655",
+            "display_name": "Flexible Number Test",
+            "item_type_id": software["id"],
+            "condition": "Very good",
+        },
+        follow_redirects=False,
+    )
+    assert edited.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert "#987655" in detail.text
+    assert "Very good" in detail.text
+
+    reused = client.post(
+        "/collection",
+        data={
+            "entry_number": "987654",
+            "display_name": "Reused Number Test",
+            "item_type_id": software["id"],
+        },
+        follow_redirects=False,
+    )
+    assert reused.status_code == 303
+
+
+def test_backup_manager_page_is_available(client) -> None:
+    page = client.get("/backups")
+    assert page.status_code == 200
+    assert "Backup history" in page.text
+    assert "Create backup now" in page.text
+    assert "compressed PostgreSQL" in page.text
