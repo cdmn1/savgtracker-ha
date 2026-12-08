@@ -481,7 +481,18 @@ def test_item_numbers_are_manual_unique_editable_and_condition_is_per_copy(clien
     assert reused.status_code == 303
 
 
-def test_backup_manager_page_is_available(client) -> None:
+def test_backup_manager_page_is_available(client, monkeypatch, tmp_path) -> None:
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "app.services.backups.get_settings",
+        lambda: SimpleNamespace(
+            backup_dir=str(tmp_path / "backups"),
+            artwork_dir=str(tmp_path / "artwork"),
+            export_dir=str(tmp_path / "exports"),
+            backup_retention=10,
+        ),
+    )
     page = client.get("/backups")
     assert page.status_code == 200
     assert "Backup history" in page.text
