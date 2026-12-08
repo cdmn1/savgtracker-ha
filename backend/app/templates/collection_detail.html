@@ -36,6 +36,7 @@
     </dl>
     {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
     {% if source_records %}
+      <form method="post" action="collection/{{ entry.id }}/refresh-vgcollect/preview" class="form-actions"><button class="button secondary" type="submit">Refresh VGCollect data</button></form>
       <h3>Source references</h3>
       <ul>{% for source in source_records %}<li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.provider_name }} — original item page</a></li>{% endfor %}</ul>
     {% endif %}
