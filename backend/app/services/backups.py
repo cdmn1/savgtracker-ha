@@ -54,7 +54,7 @@ async def create_backup(include_artwork: bool = False) -> Path:
     root, artwork, _ = backup_folders()
     stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
     final_path = root / f"savgtracker-{stamp}.tar.gz"
-    database_url = "postgresql://savgtracker@127.0.0.1:5432/savgtracker"
+    database_url = get_settings().database_url.replace("+asyncpg", "")
     with tempfile.TemporaryDirectory(prefix="savgtracker-backup-") as temp:
         temp_dir = Path(temp)
         dump_path = temp_dir / "database.dump"
@@ -139,12 +139,13 @@ async def restore_backup(path: Path) -> None:
     try:
         # A safety backup is always created before the selected dump is applied.
         await create_backup(include_artwork=True)
-        database_url = "postgresql://savgtracker@127.0.0.1:5432/savgtracker"
+        database_url = get_settings().database_url.replace("+asyncpg", "")
         await _run(
             "pg_restore", "--clean", "--if-exists", "--no-owner", "--no-acl",
             "--dbname", database_url, str(dump)
         )
-        await _run("alembic", "-c", "/opt/savgtracker/alembic.ini", "upgrade", "head")
+        alembic_config = Path(__file__).resolve().parents[2] / "alembic.ini"
+        await _run("alembic", "-c", str(alembic_config), "upgrade", "head")
         if artwork:
             _, target, _ = backup_folders()
             shutil.copytree(artwork, target, dirs_exist_ok=True)
