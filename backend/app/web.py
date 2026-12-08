@@ -1128,9 +1128,19 @@ async def collection_refresh_vgcollect_apply(
                     })
                 else:
                     await session.execute(text("""
-                        INSERT INTO entry_assets (collection_entry_id, asset_kind, url, local_path, alt_text, source_provider_id)
-                        VALUES (:entry_id, 'cover', :url, :local_path, :alt, :provider_id)
-                    """), {"entry_id": entry_id, "url": image_url, "local_path": local_artwork, "alt": f"Artwork for {entry.display_name}", "provider_id": provider_id})
+                        INSERT INTO entry_assets (
+                            collection_entry_id, asset_kind, url, local_path,
+                            alt_text, source_provider_id
+                        ) VALUES (
+                            :entry_id, 'cover', :url, :local_path, :alt, :provider_id
+                        )
+                    """), {
+                        "entry_id": entry_id,
+                        "url": image_url,
+                        "local_path": local_artwork,
+                        "alt": f"Artwork for {entry.display_name}",
+                        "provider_id": provider_id,
+                    })
     await session.execute(text("""
         UPDATE entry_source_records SET imported_at=now()
         WHERE collection_entry_id=:entry_id AND source_url=:source_url
