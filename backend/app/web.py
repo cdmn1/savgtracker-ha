@@ -967,3 +967,121 @@ async def cached_artwork(filename: str):
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Artwork not found")
     return FileResponse(path)
+
+
+@router.post("/collection/{entry_id}/refresh-vgcollect/preview")
+async def collection_refresh_vgcollect_preview(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.scalar(
+        select(CollectionEntry).options(
+            selectinload(CollectionEntry.system),
+            selectinload(CollectionEntry.region),
+        ).where(CollectionEntry.id == entry_id)
+    )
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    source_url = await session.scalar(text("""
+        SELECT source_url FROM entry_source_records
+        WHERE collection_entry_id = :entry_id
+          AND source_provider_id = (SELECT id FROM source_providers WHERE code = 'vgcollect')
+        ORDER BY created_at LIMIT 1
+    """), {"entry_id": entry_id})
+    if not source_url:
+        raise HTTPException(status_code=404, detail="No saved VGCollect source reference exists")
+    try:
+        preview = await fetch_vgcollect_item(source_url)
+    except ImportPageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    context = await taxonomy_context(session, include_inactive=True)
+    region = next((item for item in context["regions"] if item.code == preview.get("region_code")), None)
+    hint = "".join(ch for ch in (preview.get("system_name") or "").casefold() if ch.isalnum())
+    systems = [item for item in context["systems"] if hint and "".join(ch for ch in item.name.casefold() if ch.isalnum()).startswith(hint)]
+    system = next((item for item in systems if region and item.region_id == region.id), systems[0] if systems else None)
+    fields = [
+        ("display_name", "Display name"), ("description", "Description"),
+        ("release_year", "Release year"), ("product_code", "Product code"),
+        ("barcode", "Barcode"), ("publisher", "Publisher"),
+        ("developer", "Developer"), ("genre", "Genre"),
+    ]
+    current = {key: getattr(entry, key) for key, _ in fields}
+    return templates.TemplateResponse(
+        request=request,
+        name="collection_refresh_preview.html",
+        context=context | {
+            "entry": entry, "preview": preview, "current": current, "fields": fields,
+            "suggested_system_id": system.id if system else None,
+            "suggested_region_id": region.id if region else None,
+            "error": None,
+        },
+    )
+
+
+@router.post("/collection/{entry_id}/refresh-vgcollect/apply")
+async def collection_refresh_vgcollect_apply(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    form = await request.form()
+    source_url, _ = normalize_vgcollect_url(optional_text(form.get("source_url")) or "")
+    saved_url = await session.scalar(text("""
+        SELECT source_url FROM entry_source_records
+        WHERE collection_entry_id = :entry_id
+          AND source_provider_id = (SELECT id FROM source_providers WHERE code = 'vgcollect')
+        ORDER BY created_at LIMIT 1
+    """), {"entry_id": entry_id})
+    if saved_url != source_url:
+        raise HTTPException(status_code=400, detail="The submitted source does not match this item's saved VGCollect reference")
+    for key in ("display_name", "description", "release_year", "product_code", "barcode", "publisher", "developer", "genre"):
+        if form.get(f"apply_{key}") == "on":
+            value = optional_text(form.get(key))
+            if key == "release_year":
+                year = optional_int(value)
+                if year is not None and not 1950 <= year <= 2200:
+                    raise HTTPException(status_code=400, detail="Release year must be between 1950 and 2200")
+                setattr(entry, key, year)
+            elif value:
+                setattr(entry, key, value)
+    if form.get("apply_system") == "on":
+        entry.system_id = optional_uuid(form.get("system_id"))
+    if form.get("apply_region") == "on":
+        entry.region_id = optional_uuid(form.get("region_id"))
+    if form.get("apply_image") == "on":
+        fresh = await fetch_vgcollect_item(source_url)
+        if fresh.get("image_url"):
+            try:
+                local_artwork = await cache_cover_image(fresh["image_url"])
+            except (ValueError, OSError):
+                local_artwork = None
+            if local_artwork:
+                provider_id = await session.scalar(text("SELECT id FROM source_providers WHERE code = 'vgcollect'"))
+                asset_id = await session.scalar(text("""
+                    SELECT id FROM entry_assets WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+                    ORDER BY sort_order LIMIT 1
+                """), {"entry_id": entry_id})
+                if asset_id:
+                    await session.execute(text("""
+                        UPDATE entry_assets SET url=:url, local_path=:local_path
+                        WHERE id=:asset_id
+                    """), {"url": fresh["image_url"], "local_path": local_artwork, "asset_id": asset_id})
+                else:
+                    await session.execute(text("""
+                        INSERT INTO entry_assets (collection_entry_id, asset_kind, url, local_path, alt_text, source_provider_id)
+                        VALUES (:entry_id, 'cover', :url, :local_path, :alt, :provider_id)
+                    """), {"entry_id": entry_id, "url": fresh["image_url"], "local_path": local_artwork, "alt": f"Artwork for {entry.display_name}", "provider_id": provider_id})
+    await session.execute(text("""
+        UPDATE entry_source_records SET imported_at=now()
+        WHERE collection_entry_id=:entry_id AND source_url=:source_url
+    """), {"entry_id": entry_id, "source_url": source_url})
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Could not apply VGCollect updates") from exc
+    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
