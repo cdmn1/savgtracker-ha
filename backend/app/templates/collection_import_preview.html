@@ -12,6 +12,7 @@
 <form class="form-card" method="post" action="collection/import/confirm">
   <input type="hidden" name="source_url" value="{{ preview.source_url }}">
   <input type="hidden" name="source_record_key" value="{{ preview.source_record_key }}">
+  <input type="hidden" name="entry_number" value="{{ suggested_number }}">
   <input type="hidden" name="image_url" value="{{ preview.image_url or '' }}">
   {% if preview.image_url %}
   <section class="form-section">
@@ -22,6 +23,8 @@
   <section class="form-section">
     <h2>Identity and release</h2>
     <div class="form-grid">
+      <label>Item number<input type="number" name="entry_number" min="1" step="1" value="{{ suggested_number }}" required></label>
+      <label>Condition<select name="condition"><option value="">Not specified</option><option>Sealed</option><option>Mint</option><option>Very good</option><option>Good</option><option>Reasonable</option><option>Poor</option><option>Terrible</option></select></label>
       <label class="wide">Main display name<input name="display_name" required value="{{ preview.display_name or '' }}"></label>
       <label>Type
         <select name="item_type_id" required>
