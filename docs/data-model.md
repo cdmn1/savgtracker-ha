@@ -15,7 +15,7 @@ This document describes the intent behind `database/migrations/0001_initial.sql`
 | `collection_entries` | One row per physical copy or hardware item |
 | `entry_media_formats` | Media formats associated with an individual collection entry |
 | `entry_contents` | Copy-specific Yes/No/N/A contents and optional descriptions |
-| `entry_assets` | Artwork and other source-linked asset metadata |
+| `entry_assets` | Artwork and other source-linked asset metadata, including a persistent local cached filename |
 | `source_providers` | Known external catalogue provider definitions |
 | `entry_source_records` | Source URLs and provider identifiers attached to entries |
 | `audit_events` | Append-only audit history; last audit is also cached on the entry |
@@ -23,7 +23,7 @@ This document describes the intent behind `database/migrations/0001_initial.sql`
 
 ## Collection entry identity and relationships
 
-Every `collection_entries` row has a UUID primary key and a generated sequential `entry_number`. It represents one physical copy.
+Every `collection_entries` row has a permanent UUID primary key and a unique positive `entry_number`. The item number is user-editable and is independent of the UUID. New entries suggest the lowest available positive number; gaps are reused, deletion frees a number, and no existing item is renumbered automatically. The database enforces uniqueness and positivity. Each row represents one physical copy.
 
 `related_entry_id` and `relationship_kind` are both null for an independent entry. For a linked entry, `related_entry_id` points directly to its main entry and `relationship_kind` is `duplicate` or `variant`. Links are intentionally one-level: a linked child cannot itself be a parent. The database enforces this with a trigger.
 
@@ -65,6 +65,8 @@ The eight initial component keys are:
 Each row has status `yes`, `no` or `na`. Registration Card and Flyer/Catalog can carry a description when Yes. If a status changes away from Yes, retain the description in storage but hide it in the view. View screens omit N/A rows. N/A is excluded from completeness calculations.
 
 ## Purchase and personal metadata
+
+`condition` is an optional per-copy value: Sealed, Mint, Very good, Good, Reasonable, Poor or Terrible. It is not shared across duplicate/variant relationships and audits never change it.
 
 Purchase amount uses `NUMERIC(12,2)`; currency is an ISO 4217 code. Vendor remains free text, with suggestions derived from previously entered values rather than a mandatory vendor registry. Vendor comments and item comments are separate.
 
