@@ -20,14 +20,19 @@ def upgrade() -> None:
     op.create_check_constraint(
         "collection_entries_condition_check",
         "collection_entries",
-        "condition IS NULL OR condition IN ('Sealed', 'Mint', 'Very good', 'Good', 'Reasonable', 'Poor', 'Terrible')",
+        ("condition IS NULL OR condition IN ('Sealed', 'Mint', 'Very good', 'Good', "
+         "'Reasonable', 'Poor', 'Terrible')"),
     )
     op.add_column("entry_assets", sa.Column("local_path", sa.Text(), nullable=True))
 
 
 def downgrade() -> None:
     op.drop_column("entry_assets", "local_path")
-    op.drop_constraint("collection_entries_entry_number_positive", "collection_entries", type_="check")
+    op.drop_constraint(
+        "collection_entries_entry_number_positive",
+        "collection_entries",
+        type_="check",
+    )
     op.drop_constraint("collection_entries_condition_check", "collection_entries", type_="check")
     op.drop_column("collection_entries", "condition")
     # Identity is intentionally not reinstated: doing so could conflict with
