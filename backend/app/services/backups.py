@@ -127,6 +127,7 @@ async def restore_backup(path: Path) -> None:
             "pg_restore", "--clean", "--if-exists", "--no-owner", "--no-acl",
             "--dbname", database_url, str(dump)
         )
+        await _run("alembic", "-c", "/opt/savgtracker/alembic.ini", "upgrade", "head")
         if artwork:
             _, target, _ = backup_folders()
             shutil.copytree(artwork, target, dirs_exist_ok=True)
