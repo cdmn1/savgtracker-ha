@@ -1,6 +1,5 @@
 import asyncio
 import json
-import os
 import shutil
 import tarfile
 import tempfile
@@ -85,7 +84,7 @@ async def validate_backup(path: Path) -> tuple[Path, Path | None]:
             with tarfile.open(path, "r:gz") as archive:
                 members = archive.getmembers()
                 allowed = {"database.dump", "manifest.json"}
-                if any(member.name not in allowed and not member.name.startswith("artwork/") for member in members):
+                if any(member.name not in allowed and member.name != "artwork" and not member.name.startswith("artwork/") for member in members):
                     raise BackupError("Backup contains an unexpected file path")
                 for member in members:
                     if not member.isfile():
