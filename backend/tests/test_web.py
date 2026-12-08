@@ -497,4 +497,4 @@ def test_backup_manager_page_is_available(client, monkeypatch, tmp_path) -> None
     assert page.status_code == 200
     assert "Backup history" in page.text
     assert "Create backup now" in page.text
-    assert "compressed PostgreSQL" in page.text
+    assert "Compressed PostgreSQL" in page.text
