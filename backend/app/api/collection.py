@@ -137,7 +137,9 @@ async def update_collection_entry(
     values = payload.model_dump(exclude_unset=True, exclude={"media_format_ids", "entry_number"})
     if "entry_number" in payload.model_fields_set:
         try:
-            record.entry_number = await reserve_entry_number(session, payload.entry_number, exclude_id=record.id)
+            record.entry_number = await reserve_entry_number(
+                session, payload.entry_number, exclude_id=record.id
+            )
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
     if values.get("related_entry_id", "not-supplied") is None:
