@@ -13,13 +13,17 @@ router = APIRouter(tags=["backups"])
 
 @router.get("/backups")
 async def backup_page(request: Request):
+    restored = request.query_params.get("restored")
+    success = request.query_params.get("created")
+    if not success and restored:
+        success = "Restore completed. A safety backup was created first."
     return templates.TemplateResponse(
         request=request,
         name="backups.html",
         context={
             "settings": get_settings(),
             "backups": list_backups(),
-            "success": request.query_params.get("created") or ("Restore completed. A safety backup was created first." if request.query_params.get("restored") else None),
+            "success": success,
             "error": None,
         },
     )
