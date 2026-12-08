@@ -40,6 +40,7 @@ templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 settings = get_settings()
 templates.env.globals["app_version"] = settings.app_version
 router = APIRouter(tags=["web"])
+VALID_CONDITIONS = ("Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible")
 
 
 def local_today() -> date:
@@ -421,10 +422,12 @@ async def collection_create(
             raise ValueError("Choose an item type")
         purchase_date_text = optional_text(form.get("purchase_date"))
         condition = optional_text(form.get("condition"))
-        if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
+        if condition and condition not in VALID_CONDITIONS:
             raise ValueError("Choose a valid item condition")
         record = CollectionEntry(
-            entry_number=await reserve_entry_number(session, optional_int(form.get("entry_number"))),
+            entry_number=await reserve_entry_number(
+                session, optional_int(form.get("entry_number"))
+            ),
             condition=condition,
             display_name=display_name,
             friendly_name=optional_text(form.get("friendly_name")),
@@ -470,7 +473,10 @@ async def collection_create(
         return templates.TemplateResponse(
             request=request,
             name="collection_new.html",
-            context=context | {"error": str(exc), "suggested_number": await reserve_entry_number(session)},
+            context=context | {
+                "error": str(exc),
+                "suggested_number": await reserve_entry_number(session),
+            },
             status_code=400,
         )
 
@@ -797,7 +803,11 @@ async def collection_update_details(
         )
 
     try:
-        entry.entry_number = await reserve_entry_number(session, optional_int(form.get("entry_number")), exclude_id=entry.id)
+        entry.entry_number = await reserve_entry_number(
+            session,
+            optional_int(form.get("entry_number")),
+            exclude_id=entry.id,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     condition = optional_text(form.get("condition"))
@@ -999,10 +1009,21 @@ async def collection_refresh_vgcollect_preview(
     except ImportPageError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     context = await taxonomy_context(session, include_inactive=True)
-    region = next((item for item in context["regions"] if item.code == preview.get("region_code")), None)
+    region = next(
+        (item for item in context["regions"] if item.code == preview.get("region_code")),
+        None,
+    )
     hint = "".join(ch for ch in (preview.get("system_name") or "").casefold() if ch.isalnum())
-    systems = [item for item in context["systems"] if hint and "".join(ch for ch in item.name.casefold() if ch.isalnum()).startswith(hint)]
-    system = next((item for item in systems if region and item.region_id == region.id), systems[0] if systems else None)
+    systems = [
+        item
+        for item in context["systems"]
+        if hint
+        and "".join(ch for ch in item.name.casefold() if ch.isalnum()).startswith(hint)
+    ]
+    system = next(
+        (item for item in systems if region and item.region_id == region.id),
+        systems[0] if systems else None,
+    )
     fields = [
         ("display_name", "Display name"), ("description", "Description"),
         ("release_year", "Release year"), ("product_code", "Product code"),
@@ -1040,14 +1061,24 @@ async def collection_refresh_vgcollect_apply(
         ORDER BY created_at LIMIT 1
     """), {"entry_id": entry_id})
     if saved_url != source_url:
-        raise HTTPException(status_code=400, detail="The submitted source does not match this item's saved VGCollect reference")
-    for key in ("display_name", "description", "release_year", "product_code", "barcode", "publisher", "developer", "genre"):
+        raise HTTPException(
+            status_code=400,
+            detail="The submitted source does not match this item's saved VGCollect reference",
+        )
+    refresh_fields = (
+        "display_name", "description", "release_year", "product_code",
+        "barcode", "publisher", "developer", "genre",
+    )
+    for key in refresh_fields:
         if form.get(f"apply_{key}") == "on":
             value = optional_text(form.get(key))
             if key == "release_year":
                 year = optional_int(value)
                 if year is not None and not 1950 <= year <= 2200:
-                    raise HTTPException(status_code=400, detail="Release year must be between 1950 and 2200")
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Release year must be between 1950 and 2200",
+                    )
                 setattr(entry, key, year)
             elif value:
                 setattr(entry, key, value)
@@ -1063,9 +1094,12 @@ async def collection_refresh_vgcollect_apply(
             except (ValueError, OSError):
                 local_artwork = None
             if local_artwork:
-                provider_id = await session.scalar(text("SELECT id FROM source_providers WHERE code = 'vgcollect'"))
+                provider_id = await session.scalar(
+                    text("SELECT id FROM source_providers WHERE code = 'vgcollect'")
+                )
                 asset_id = await session.scalar(text("""
-                    SELECT id FROM entry_assets WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+                    SELECT id FROM entry_assets
+                    WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
                     ORDER BY sort_order LIMIT 1
                 """), {"entry_id": entry_id})
                 if asset_id:
