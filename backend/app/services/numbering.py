@@ -28,7 +28,7 @@ async def reserve_entry_number(
         FROM generate_series(
             1,
             (SELECT COUNT(*) + 1 FROM collection_entries)
-        ) AS candidate
+        ) AS candidates(candidate)
         WHERE NOT EXISTS (
             SELECT 1 FROM collection_entries
             WHERE entry_number = candidate
