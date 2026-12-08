@@ -796,7 +796,10 @@ async def collection_update_details(
             detail="Choose duplicate or variant for the relationship",
         )
 
-    entry.entry_number = await reserve_entry_number(session, optional_int(form.get("entry_number")), exclude_id=entry.id)
+    try:
+        entry.entry_number = await reserve_entry_number(session, optional_int(form.get("entry_number")), exclude_id=entry.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     condition = optional_text(form.get("condition"))
     if condition and condition not in {"Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"}:
         raise HTTPException(status_code=400, detail="Choose a valid item condition")
