@@ -11,6 +11,11 @@ depends_on = None
 
 def upgrade() -> None:
     op.execute("ALTER TABLE collection_entries ALTER COLUMN entry_number DROP IDENTITY IF EXISTS")
+    op.create_check_constraint(
+        "collection_entries_entry_number_positive",
+        "collection_entries",
+        "entry_number > 0",
+    )
     op.add_column("collection_entries", sa.Column("condition", sa.String(length=20), nullable=True))
     op.create_check_constraint(
         "collection_entries_condition_check",
@@ -22,6 +27,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_column("entry_assets", "local_path")
+    op.drop_constraint("collection_entries_entry_number_positive", "collection_entries", type_="check")
     op.drop_constraint("collection_entries_condition_check", "collection_entries", type_="check")
     op.drop_column("collection_entries", "condition")
     # Identity is intentionally not reinstated: doing so could conflict with
