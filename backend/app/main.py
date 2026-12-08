@@ -9,13 +9,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.collection import router as collection_router
-from app.backup_web import router as backup_router
 from app.api.taxonomy import router as taxonomy_router
+from app.backup_web import router as backup_router
 from app.core.config import get_settings
 from app.db.session import engine
-from app.web import STATIC_DIR
-from app.web import router as web_router
 from app.services.backups import BackupError, create_backup, list_backups
+from app.web import STATIC_DIR, router as web_router
 
 settings = get_settings()
 
@@ -92,7 +91,7 @@ async def _scheduled_backups() -> None:
             interval = max(1, settings.backup_interval_hours) * 3600
             if not backups or time.time() - backups[0]["created"].timestamp() >= interval:
                 await create_backup()
-        except BackupError:
+        except Exception:
             logging.exception("Scheduled SAVG Tracker backup failed")
 
 
