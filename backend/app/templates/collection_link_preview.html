@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Link VGCollect release · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">LINK EXISTING ITEM / REVIEW</p>
+    <h1>Confirm VGCollect release</h1>
+    <p class="muted">Nothing has been changed. Check that this is the exact regional release for the existing physical copy.</p>
+  </div>
+</section>
+<section class="panel">
+  <h2>Existing collection item</h2>
+  <p><strong>#{{ entry.entry_number }} · {{ entry.display_name }}</strong></p>
+  <p class="hint">Confirming will attach the source reference to this item. It will not create another entry or change your personal details.</p>
+</section>
+<section class="panel section">
+  <h2>Fetched VGCollect page</h2>
+  {% if preview.image_url %}<img src="{{ preview.image_url }}" alt="VGCollect cover preview" style="max-width:180px;max-height:240px;object-fit:contain">{% endif %}
+  <dl class="details">
+    <dt>Title</dt><dd>{{ preview.display_name or "—" }}</dd>
+    <dt>System</dt><dd>{{ preview.system_name or "—" }}</dd>
+    <dt>Region</dt><dd>{{ preview.region_code or "—" }}</dd>
+    <dt>Release year</dt><dd>{{ preview.release_year or "—" }}</dd>
+    <dt>Product code</dt><dd>{{ preview.product_code or "—" }}</dd>
+    <dt>Barcode</dt><dd>{{ preview.barcode or "—" }}</dd>
+    <dt>Publisher</dt><dd>{{ preview.publisher or "—" }}</dd>
+    <dt>VGCollect URL</dt><dd><a href="{{ preview.source_url }}" target="_blank" rel="noopener noreferrer">Open original item page</a></dd>
+  </dl>
+  <form method="post" action="collection/{{ entry.id }}/link-vgcollect/confirm">
+    <input type="hidden" name="source_url" value="{{ preview.source_url }}">
+    <label class="check-option"><input type="checkbox" name="confirm_exact_release" required> Confirm this is the exact release for this physical item.</label>
+    <div class="form-actions">
+      <a class="button secondary" href="collection/{{ entry.id }}">Cancel</a>
+      <button class="button" type="submit">Link to this item</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
