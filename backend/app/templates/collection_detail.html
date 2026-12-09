@@ -40,6 +40,14 @@
       <h3>Source references</h3>
       <ul>{% for source in source_records %}<li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.provider_name }} — original item page</a></li>{% endfor %}</ul>
     {% endif %}
+    {% if not source_records %}
+      <h3>Link to VGCollect</h3>
+      <p class="hint">Paste the page for this exact regional release. Linking does not create another item or change any of its personal details.</p>
+      <form method="post" action="collection/{{ entry.id }}/link-vgcollect/preview" class="form-actions">
+        <label>VGCollect item URL<input type="url" name="source_url" placeholder="https://www.vgcollect.com/item/79297" required></label>
+        <button class="button secondary" type="submit">Find VGCollect release</button>
+      </form>
+    {% endif %}
     {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
     {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
     {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
@@ -66,7 +74,10 @@
   </section>
   <section class="panel">
     {% set content_labels = {"box": "Box", "manual": "Manual", "manual_pt": "Manual PT", "obi": "OBI", "media": "Media", "sleeve": "Sleeve", "registration_card": "Registration Card", "flyer_catalog": "Flyer/Catalog"} %}
-    <h2>Physical contents</h2>
+    <h2>Condition and physical contents</h2>
+    <dl class="contents-list">
+      <div><dt>Condition</dt><dd>{{ entry.condition or "Not specified" }}</dd></div>
+    </dl>
     {% if visible_contents %}
       <dl class="contents-list">
         {% for content in visible_contents %}
