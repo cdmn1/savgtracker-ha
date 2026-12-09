@@ -97,7 +97,7 @@ def test_delete_icon_is_inside_item_details_panel() -> None:
         / "collection_detail.html"
     ).read_text()
     item_details_start = template.index("<h2>Item details</h2>")
-    physical_contents_start = template.index("<h2>Physical contents</h2>")
+    physical_contents_start = template.index("<h2>Condition and physical contents</h2>")
     delete_action = template.index('class="item-delete-action"')
     assert item_details_start < delete_action < physical_contents_start
     assert 'action="collection/{{ entry.id }}/delete"' in template
