@@ -517,8 +517,8 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
 
     async def fake_fetch(_url: str) -> dict[str, str | None]:
         return {
-            "source_url": "https://www.vgcollect.com/item/79298",
-            "source_record_key": "79298",
+            "source_url": "https://www.vgcollect.com/item/79299",
+            "source_record_key": "79299",
             "display_name": "Syndicate - Sega Mega CD [EU]",
             "description": "European release",
             "image_url": None,
@@ -561,7 +561,7 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
 
     preview = client.post(
         f"/collection/{entry_id}/link-vgcollect/preview",
-        data={"source_url": "https://www.vgcollect.com/item/79298"},
+        data={"source_url": "https://www.vgcollect.com/item/79299"},
     )
     assert preview.status_code == 200
     assert "Syndicate - Sega Mega CD [EU]" in preview.text
@@ -571,7 +571,7 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     confirmed = client.post(
         f"/collection/{entry_id}/link-vgcollect/confirm",
         data={
-            "source_url": "https://www.vgcollect.com/item/79298",
+            "source_url": "https://www.vgcollect.com/item/79299",
             "confirm_exact_release": "on",
         },
         follow_redirects=False,
