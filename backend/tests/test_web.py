@@ -285,7 +285,7 @@ def test_vgcollect_provider_can_be_disabled_in_configuration(client, monkeypatch
 
     response = client.post(
         "/collection/import/preview",
-        data={"source_url": "https://www.vgcollect.com/item/79297"},
+        data={"source_url": "https://www.vgcollect.com/item/79298"},
     )
     assert response.status_code == 403
     assert "VGCollect link import is disabled in provider configuration" in response.text
@@ -305,8 +305,8 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         )
     async def fake_fetch(_url: str) -> dict[str, str | None]:
         return {
-            "source_url": "https://www.vgcollect.com/item/79297",
-            "source_record_key": "79297",
+            "source_url": "https://www.vgcollect.com/item/79298",
+            "source_record_key": "79298",
             "display_name": "Syndicate - Sega Mega CD [EU]",
             "description": "European release",
             "image_url": "https://cdn.example/cover.jpg",
@@ -333,7 +333,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
 
     preview = client.post(
         "/collection/import/preview",
-        data={"source_url": "https://www.vgcollect.com/item/79297"},
+        data={"source_url": "https://www.vgcollect.com/item/79298"},
     )
     assert preview.status_code == 200
     assert "Syndicate - Sega Mega CD [EU]" in preview.text
@@ -347,7 +347,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     confirmed = client.post(
         "/collection/import/confirm",
         data={
-            "source_url": "https://www.vgcollect.com/item/79297",
+            "source_url": "https://www.vgcollect.com/item/79298",
             "display_name": "Syndicate - Sega Mega CD [EU]",
             "item_type_id": software["id"],
             "release_year": "1994",
@@ -517,8 +517,8 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
 
     async def fake_fetch(_url: str) -> dict[str, str | None]:
         return {
-            "source_url": "https://www.vgcollect.com/item/79297",
-            "source_record_key": "79297",
+            "source_url": "https://www.vgcollect.com/item/79298",
+            "source_record_key": "79298",
             "display_name": "Syndicate - Sega Mega CD [EU]",
             "description": "European release",
             "image_url": None,
@@ -561,7 +561,7 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
 
     preview = client.post(
         f"/collection/{entry_id}/link-vgcollect/preview",
-        data={"source_url": "https://www.vgcollect.com/item/79297"},
+        data={"source_url": "https://www.vgcollect.com/item/79298"},
     )
     assert preview.status_code == 200
     assert "Syndicate - Sega Mega CD [EU]" in preview.text
@@ -571,7 +571,7 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     confirmed = client.post(
         f"/collection/{entry_id}/link-vgcollect/confirm",
         data={
-            "source_url": "https://www.vgcollect.com/item/79297",
+            "source_url": "https://www.vgcollect.com/item/79298",
             "confirm_exact_release": "on",
         },
         follow_redirects=False,
@@ -596,5 +596,5 @@ def test_taxonomy_manager_explains_display_order_for_all_sections(client) -> Non
         "Lower numbers appear first."
     )
     assert page.text.count(help_text) == 4
-    assert page.text.count('aria-label="Display order"') == 8
+    assert page.text.count('name="sort_order"') == 8
 
