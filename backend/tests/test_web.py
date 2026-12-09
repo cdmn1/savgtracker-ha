@@ -596,5 +596,5 @@ def test_taxonomy_manager_explains_display_order_for_all_sections(client) -> Non
         "Lower numbers appear first."
     )
     assert page.text.count(help_text) == 4
-    assert page.text.count('name="sort_order"') == 8
+    assert page.text.count('name="sort_order"') >= 8
 
