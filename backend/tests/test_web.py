@@ -591,6 +591,7 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
 def test_taxonomy_manager_explains_display_order_for_all_sections(client) -> None:
     page = client.get("/taxonomy")
     assert page.status_code == 200
-    assert page.text.count("Display order controls where entries appear in lists and selection menus. Lower numbers appear first.") == 4
+    help_text = "Display order controls where entries appear in lists and selection menus. Lower numbers appear first."
+    assert page.text.count(help_text) == 4
     assert page.text.count('aria-label="Display order"') == 8
 
