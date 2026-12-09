@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.14] - 2026-12-09
+
+### Added
+- Added a review-first Link to VGCollect action for manually created collection items. The user pastes one individual item URL, reviews the fetched release details, and explicitly confirms the exact release before its source reference is attached to the existing item.
+- Linking an existing item preserves its item number, internal identity, condition, purchase details, physical contents, PriceCharting status, comments, relationships and audit history. It does not create another collection entry or automatically overwrite catalogue fields.
+- Once linked, the existing per-field Refresh VGCollect data workflow becomes available for that item.
+- Added the Condition value to the item-view section and renamed it “Condition and physical contents”.
+- Added explanatory Display order labels and help text to every Taxonomy Manager section.
+
+### Data and upgrade notes
+- No database migration or reset. VGCollect linking adds a source reference to the selected existing collection item; existing personal and collection data is preserved.
+
+
 ## [0.1.13] - 2026-12-08
 
 ### Added

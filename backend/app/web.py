@@ -713,6 +713,118 @@ async def collection_import_confirm(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+
+
+@router.post("/collection/{entry_id}/link-vgcollect/preview")
+async def collection_link_vgcollect_preview(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    provider_enabled = await session.scalar(
+        text("SELECT is_enabled FROM source_providers WHERE code = 'vgcollect'")
+    )
+    if not provider_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="VGCollect link import is disabled in provider configuration",
+        )
+    existing_source = await session.scalar(text("""
+        SELECT source_url FROM entry_source_records
+        WHERE collection_entry_id = :entry_id
+          AND source_provider_id = (SELECT id FROM source_providers WHERE code = 'vgcollect')
+        LIMIT 1
+    """), {"entry_id": entry_id})
+    if existing_source:
+        raise HTTPException(status_code=409, detail="This item is already linked to VGCollect")
+    form = await request.form()
+    try:
+        source_url, _ = normalize_vgcollect_url(
+            optional_text(form.get("source_url")) or ""
+        )
+        preview = await fetch_vgcollect_item(source_url)
+    except ImportPageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return templates.TemplateResponse(
+        request=request,
+        name="collection_link_preview.html",
+        context={"entry": entry, "preview": preview, "error": None},
+    )
+
+
+@router.post("/collection/{entry_id}/link-vgcollect/confirm")
+async def collection_link_vgcollect_confirm(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    form = await request.form()
+    if form.get("confirm_exact_release") != "on":
+        raise HTTPException(
+            status_code=400,
+            detail="Confirm that the VGCollect page is the exact release before linking",
+        )
+    provider_enabled = await session.scalar(
+        text("SELECT is_enabled FROM source_providers WHERE code = 'vgcollect'")
+    )
+    if not provider_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="VGCollect link import is disabled in provider configuration",
+        )
+    try:
+        source_url, source_record_key = normalize_vgcollect_url(
+            optional_text(form.get("source_url")) or ""
+        )
+    except ImportPageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    provider_id = await session.scalar(
+        text("SELECT id FROM source_providers WHERE code = 'vgcollect'")
+    )
+    if provider_id is None:
+        raise HTTPException(status_code=409, detail="VGCollect source registration is missing")
+    already_linked = await session.scalar(text("""
+        SELECT collection_entry_id FROM entry_source_records
+        WHERE source_provider_id = :provider_id AND source_url = :source_url
+        LIMIT 1
+    """), {"provider_id": provider_id, "source_url": source_url})
+    if already_linked is not None and already_linked != entry_id:
+        raise HTTPException(
+            status_code=409,
+            detail="This VGCollect release is already linked to another collection item",
+        )
+    if already_linked == entry_id:
+        return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+    await session.execute(text("""
+        INSERT INTO entry_source_records (
+            collection_entry_id, source_provider_id, record_kind,
+            source_url, source_record_key, imported_at
+        ) VALUES (
+            :entry_id, :provider_id, 'collection_import',
+            :source_url, :record_key, now()
+        )
+        ON CONFLICT (collection_entry_id, source_provider_id, source_url)
+        DO NOTHING
+    """), {
+        "entry_id": entry_id,
+        "provider_id": provider_id,
+        "source_url": source_url,
+        "record_key": source_record_key,
+    })
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Could not link VGCollect source") from exc
+    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+
+
 @router.get("/collection/{entry_id}")
 async def collection_detail(
     request: Request,
