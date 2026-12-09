@@ -32,7 +32,7 @@ def test_collection_web_pages_and_form_create(client) -> None:
     detail = client.get(created.headers["location"])
     assert detail.status_code == 200
     assert "Web UI Test Release" in detail.text
-    assert "Physical contents" in detail.text
+    assert "Condition and physical contents" in detail.text
 
 
 def test_taxonomy_manager_can_rename_and_deactivate_values(client) -> None:
@@ -498,3 +498,99 @@ def test_backup_manager_page_is_available(client, monkeypatch, tmp_path) -> None
     assert "Backup history" in page.text
     assert "Create backup now" in page.text
     assert "Compressed PostgreSQL" in page.text
+
+
+def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwriting_personal_data(
+    client, monkeypatch
+) -> None:
+    import os
+
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute(
+            "UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'"
+        )
+
+    async def fake_fetch(_url: str) -> dict[str, str | None]:
+        return {
+            "source_url": "https://www.vgcollect.com/item/79297",
+            "source_record_key": "79297",
+            "display_name": "Syndicate - Sega Mega CD [EU]",
+            "description": "European release",
+            "image_url": None,
+            "system_name": "Sega Mega-CD",
+            "region_code": "PAL",
+            "product_code": "T-88065-50",
+            "barcode": "3455192256440",
+            "release_year": "1994",
+            "publisher": "Virgin",
+        }
+
+    monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/collection",
+        data={
+            "entry_number": "765432",
+            "display_name": "My manually entered Syndicate",
+            "item_type_id": software["id"],
+            "condition": "Mint",
+            "purchase_price": "12.50",
+            "purchase_currency": "EUR",
+            "vendor": "Local shop",
+            "comments": "My personal copy",
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    entry_url = created.headers["location"]
+    entry_id = entry_url.rsplit("/", 1)[-1]
+
+    detail = client.get(entry_url)
+    assert "Link to VGCollect" in detail.text
+    assert "Condition and physical contents" in detail.text
+    assert "Mint" in detail.text
+
+    preview = client.post(
+        f"/collection/{entry_id}/link-vgcollect/preview",
+        data={"source_url": "https://www.vgcollect.com/item/79297"},
+    )
+    assert preview.status_code == 200
+    assert "Syndicate - Sega Mega CD [EU]" in preview.text
+    assert "Confirm this is the exact release" in preview.text
+    assert "Nothing has been changed" in preview.text
+
+    confirmed = client.post(
+        f"/collection/{entry_id}/link-vgcollect/confirm",
+        data={
+            "source_url": "https://www.vgcollect.com/item/79297",
+            "confirm_exact_release": "on",
+        },
+        follow_redirects=False,
+    )
+    assert confirmed.status_code == 303
+    linked_detail = client.get(confirmed.headers["location"])
+    assert "VGCollect — original item page" in linked_detail.text
+    assert "Refresh VGCollect data" in linked_detail.text
+    assert "Link to VGCollect" not in linked_detail.text
+    assert "Mint" in linked_detail.text
+    assert "12.50 EUR" in linked_detail.text
+    assert "Local shop" in linked_detail.text
+    assert "My personal copy" in linked_detail.text
+    assert "#765432" in linked_detail.text
+
+
+def test_taxonomy_manager_explains_display_order_for_all_sections(client) -> None:
+    page = client.get("/taxonomy")
+    assert page.status_code == 200
+    assert page.text.count("Display order controls where entries appear in lists and selection menus. Lower numbers appear first.") == 4
+    assert page.text.count('aria-label="Display order"') == 8
+
