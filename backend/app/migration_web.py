@@ -8,10 +8,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -175,10 +175,10 @@ async def _ensure_taxonomies(
 @router.get("/collection/migration")
 async def spreadsheet_migration_page(
     request: Request,
-    session: AsyncSession = __import__("fastapi").Depends(get_session),
+    session: AsyncSession = Depends(get_session),
 ):
     current_count = await session.scalar(
-        select(__import__("sqlalchemy").func.count()).select_from(CollectionEntry)
+        select(func.count()).select_from(CollectionEntry)
     ) or 0
     return templates.TemplateResponse(
         request=request,
@@ -190,7 +190,7 @@ async def spreadsheet_migration_page(
 @router.post("/collection/migration/preview")
 async def spreadsheet_migration_preview(
     request: Request,
-    session: AsyncSession = __import__("fastapi").Depends(get_session),
+    session: AsyncSession = Depends(get_session),
 ):
     form = await request.form()
     upload = form.get("spreadsheet")
@@ -218,7 +218,7 @@ async def spreadsheet_migration_preview(
     }
     _state_path(token).write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
     current_count = await session.scalar(
-        select(__import__("sqlalchemy").func.count()).select_from(CollectionEntry)
+        select(func.count()).select_from(CollectionEntry)
     ) or 0
     sample = prepared["rows"][:20]
     return templates.TemplateResponse(
@@ -238,7 +238,7 @@ async def spreadsheet_migration_preview(
 @router.post("/collection/migration/confirm")
 async def spreadsheet_migration_confirm(
     request: Request,
-    session: AsyncSession = __import__("fastapi").Depends(get_session),
+    session: AsyncSession = Depends(get_session),
 ):
     form = await request.form()
     token = str(form.get("token") or "")
