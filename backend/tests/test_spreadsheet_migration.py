@@ -1,6 +1,6 @@
 from io import BytesIO
-from zipfile import ZipFile
 from xml.sax.saxutils import escape
+from zipfile import ZipFile
 
 from app.services.spreadsheet_migration import (
     COLUMNS,
@@ -13,7 +13,10 @@ from app.services.spreadsheet_migration import (
 
 def _ods_cell(value, value_type="string"):
     if value_type == "boolean":
-        return f'<table:table-cell office:value-type="boolean" office:boolean-value="{str(value).lower()}"/>'
+        return (
+            '<table:table-cell office:value-type="boolean" '
+            f'office:boolean-value="{str(value).lower()}"/>'
+        )
     if value_type == "float":
         return f'<table:table-cell office:value-type="float" office:value="{escape(str(value))}"/>'
     return (
