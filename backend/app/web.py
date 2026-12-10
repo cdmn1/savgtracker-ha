@@ -1197,7 +1197,7 @@ async def collection_remove_artwork(entry_id: uuid.UUID, session: AsyncSession =
             raise HTTPException(status_code=409, detail="Could not remove manual artwork") from exc
         import re
         filename = asset["local_path"] or ""
-        if re.fullmatch(r"[a-f0-9]{32}\\.(?:jpg|png|webp|gif)", filename):
+        if re.fullmatch(r"[a-f0-9]{32}\.(?:jpg|png|webp|gif)", filename):
             (Path(settings.artwork_dir) / filename).unlink(missing_ok=True)
     return RedirectResponse("/collection/" + str(entry_id), status_code=303)
 
