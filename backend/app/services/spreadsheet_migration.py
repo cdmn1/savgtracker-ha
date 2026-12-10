@@ -279,11 +279,21 @@ def prepare_migration(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "normalized_media": normalize_media(row.get("Media")),
             "normalized_region": region_details(row.get("Area")),
             "normalized_type": classify_item_type(row),
-            "normalized_genre": _text(row.get("Type")) if (_text(row.get("Type")) or "").casefold() != "hardware" else None,
+            "normalized_genre": (
+                _text(row.get("Type"))
+                if (_text(row.get("Type")) or "").casefold() != "hardware"
+                else None
+            ),
             "normalized_price": _price(row.get("Preço")),
             "normalized_release_year": _year(row.get("Year")),
-            "normalized_purchase_date": normalized_purchase_date.isoformat() if normalized_purchase_date else None,
-            "normalized_audit_date": normalized_audit_date.isoformat() if normalized_audit_date else None,
+            "normalized_purchase_date": (
+                normalized_purchase_date.isoformat()
+                if normalized_purchase_date else None
+            ),
+            "normalized_audit_date": (
+                normalized_audit_date.isoformat()
+                if normalized_audit_date else None
+            ),
         })
 
     used_numbers = {
@@ -343,5 +353,7 @@ def prepare_migration(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "source_count": len(rows),
         "import_count": len(included),
         "skipped_count": len(skipped),
-        "system_names": sorted({row["normalized_system"] for row in included if row["normalized_system"]}),
+        "system_names": sorted({
+            row["normalized_system"] for row in included if row["normalized_system"]
+        }),
     }
