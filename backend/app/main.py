@@ -29,8 +29,9 @@ app = FastAPI(
 
 app.include_router(taxonomy_router)
 app.include_router(collection_router)
-app.include_router(web_router)
+# Register the static migration URL before the dynamic /collection/{entry_id} route.
 app.include_router(migration_router)
+app.include_router(web_router)
 app.include_router(backup_router)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
