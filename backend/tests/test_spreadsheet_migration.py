@@ -26,7 +26,7 @@ def _ods_file():
     header = "".join(_ods_cell(value) for value in COLUMNS)
     values = ["1", "Example Game", "Megadrive", "Publisher", True, False] + [None] * 27
     cells = []
-    for index, value in enumerate(values):
+    for value in values:
         if value is None:
             cells.append("<table:table-cell/>")
         elif isinstance(value, bool):
