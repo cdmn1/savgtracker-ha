@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.19] - 2026-12-10
+
+### Changed
+- Removed the Developer field from item creation, editing, details, API responses, and VGCollect import/refresh. Existing stored database values are retained but no longer displayed or updated.
+
 ## [0.1.18] - 2026-12-10
 
 ### Added
