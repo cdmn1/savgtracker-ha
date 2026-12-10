@@ -461,7 +461,6 @@ async def collection_create(
             barcode=optional_text(form.get("barcode")),
             release_year=optional_int(form.get("release_year")),
             publisher=optional_text(form.get("publisher")),
-            developer=optional_text(form.get("developer")),
             genre=optional_text(form.get("genre")),
             description=optional_text(form.get("description")),
             condition_notes=optional_text(form.get("condition_notes")),
@@ -970,7 +969,6 @@ async def collection_update_details(
     entry.barcode = optional_text(form.get("barcode"))
     entry.release_year = optional_int(form.get("release_year"))
     entry.publisher = optional_text(form.get("publisher"))
-    entry.developer = optional_text(form.get("developer"))
     entry.genre = optional_text(form.get("genre"))
     entry.description = optional_text(form.get("description"))
     entry.condition_notes = optional_text(form.get("condition_notes"))
@@ -1323,7 +1321,7 @@ async def collection_refresh_vgcollect_preview(
         ("display_name", "Display name"), ("description", "Description"),
         ("release_year", "Release year"), ("product_code", "Product code"),
         ("barcode", "Barcode"), ("publisher", "Publisher"),
-        ("developer", "Developer"), ("genre", "Genre"),
+        ("genre", "Genre"),
     ]
     current = {key: getattr(entry, key) for key, _ in fields}
     return templates.TemplateResponse(
@@ -1365,7 +1363,7 @@ async def collection_refresh_vgcollect_apply(
         )
     refresh_fields = (
         "display_name", "description", "release_year", "product_code",
-        "barcode", "publisher", "developer", "genre",
+        "barcode", "publisher", "genre",
     )
     for key in refresh_fields:
         if form.get(f"apply_{key}") == "on":
