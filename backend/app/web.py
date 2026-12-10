@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_, select, text
@@ -1135,7 +1135,7 @@ async def collection_upload_artwork(entry_id: uuid.UUID, request: Request, sessi
     if entry is None:
         raise HTTPException(status_code=404, detail="Collection entry not found")
     upload = (await request.form()).get("artwork")
-    if not isinstance(upload, UploadFile) or not upload.filename:
+    if not upload or not getattr(upload, "filename", None) or not hasattr(upload, "read"):
         raise HTTPException(status_code=400, detail="Choose an image to upload")
     image_data = await upload.read(8 * 1024 * 1024 + 1)
     if not image_data:
@@ -1161,12 +1161,12 @@ async def collection_upload_artwork(entry_id: uuid.UUID, request: Request, sessi
     try:
         if existing:
             await session.execute(text("""
-                UPDATE entry_assets SET url=:url, local_path=:local_path, alt_text=:alt_text, sort_order=0 WHERE id=:asset_id
+                UPDATE entry_assets SET url=:url, local_path=:local_path, alt_text=:alt_text, sort_order=-1 WHERE id=:asset_id
             """), {"url": "manual-upload://" + filename, "local_path": filename, "alt_text": "Manually uploaded artwork for " + entry.display_name, "asset_id": existing["id"]})
         else:
             await session.execute(text("""
                 INSERT INTO entry_assets (collection_entry_id, asset_kind, url, local_path, alt_text, source_provider_id, sort_order)
-                VALUES (:entry_id, 'cover', :url, :local_path, :alt_text, NULL, 0)
+                VALUES (:entry_id, 'cover', :url, :local_path, :alt_text, NULL, -1)
             """), {"entry_id": entry_id, "url": "manual-upload://" + filename, "local_path": filename, "alt_text": "Manually uploaded artwork for " + entry.display_name})
         await session.commit()
     except SQLAlchemyError as exc:
@@ -1175,7 +1175,7 @@ async def collection_upload_artwork(entry_id: uuid.UUID, request: Request, sessi
         raise HTTPException(status_code=409, detail="Could not save uploaded artwork") from exc
     if old_path and old_path != filename:
         import re
-        if re.fullmatch(r"[a-f0-9]{32}\\.(?:jpg|png|webp|gif)", old_path):
+        if re.fullmatch(r"[a-f0-9]{32}\.(?:jpg|png|webp|gif)", old_path):
             (artwork_dir / old_path).unlink(missing_ok=True)
     return RedirectResponse("/collection/" + str(entry_id), status_code=303)
 
