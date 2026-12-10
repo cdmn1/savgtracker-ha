@@ -151,6 +151,8 @@ def test_audit_history_updates_date_and_filters(client) -> None:
 
     detail = client.get(f"/collection/{entry_id}")
     assert "Box and inserts checked" in detail.text
+    assert re.search(r"Last audited: <strong>\\d{4}-\\d{2}-\\d{2}</strong>", detail.text)
+    assert not re.search(r"\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}", detail.text)
     audit_history = client.get(f"/api/collection/{entry_id}/audits")
     assert audit_history.status_code == 200
     assert len(audit_history.json()) == 1
@@ -159,6 +161,7 @@ def test_audit_history_updates_date_and_filters(client) -> None:
 def test_catalogue_coverage_aggregates_children_without_cross_region_ownership(client) -> None:
     import os
     import uuid
+import re
 
     import psycopg
 
