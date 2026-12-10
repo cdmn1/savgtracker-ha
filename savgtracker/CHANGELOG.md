@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.16] - 2026-12-10
+
+### Fixed
+- Register the static spreadsheet migration route before the dynamic collection-item detail route so the migration page opens correctly.
+
 ## [0.1.15] - 2026-12-10
 
 ### Added
