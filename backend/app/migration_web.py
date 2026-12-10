@@ -384,7 +384,7 @@ async def spreadsheet_migration_confirm(
         for component, batch in content_batches.items():
             await session.execute(text("""
                 UPDATE entry_contents
-                SET status = :status, description = :description
+                SET status = CAST(:status AS content_status), description = :description
                 WHERE collection_entry_id = :entry_id AND component_key = :component
             """), batch)
         await session.commit()
