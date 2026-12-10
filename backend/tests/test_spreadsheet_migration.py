@@ -12,8 +12,6 @@ from app.services.spreadsheet_migration import (
 
 
 def _ods_cell(value, value_type="string"):
-    office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
-    text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
     if value_type == "boolean":
         return f'<table:table-cell office:value-type="boolean" office:boolean-value="{str(value).lower()}"/>'
     if value_type == "float":
