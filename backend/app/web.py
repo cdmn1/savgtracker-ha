@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, or_, select, text
@@ -882,12 +882,17 @@ async def collection_detail(
     )).mappings())
     source_assets = list((await session.execute(
         text("""
-            SELECT asset.url, asset.local_path, asset.alt_text
+            SELECT asset.id, asset.url, asset.local_path, asset.alt_text,
+                   asset.source_provider_id
             FROM entry_assets AS asset
             WHERE asset.collection_entry_id = :entry_id AND asset.asset_kind = 'cover'
-            ORDER BY asset.sort_order
+            ORDER BY asset.sort_order, asset.created_at
         """), {"entry_id": entry_id}
     )).mappings())
+    manual_artwork = next(
+        (asset for asset in source_assets if asset["source_provider_id"] is None),
+        None,
+    )
     taxonomy = await taxonomy_context(session, include_inactive=True)
     related_entries = list((await session.scalars(
         select(CollectionEntry)
@@ -909,6 +914,7 @@ async def collection_detail(
             "related_entries": related_entries,
             "source_records": source_records,
             "source_assets": source_assets,
+            "manual_artwork": manual_artwork,
         } | taxonomy,
     )
 
@@ -1123,6 +1129,79 @@ async def cached_artwork(filename: str):
     return FileResponse(path)
 
 
+@router.post("/collection/{entry_id}/artwork/upload")
+async def collection_upload_artwork(entry_id: uuid.UUID, request: Request, session: AsyncSession = Depends(get_session)):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    upload = (await request.form()).get("artwork")
+    if not isinstance(upload, UploadFile) or not upload.filename:
+        raise HTTPException(status_code=400, detail="Choose an image to upload")
+    image_data = await upload.read(8 * 1024 * 1024 + 1)
+    if not image_data:
+        raise HTTPException(status_code=400, detail="The selected image is empty")
+    if len(image_data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Artwork image exceeds the 8 MB limit")
+    signatures = ((bytes.fromhex("ffd8ff"), ".jpg"), (bytes.fromhex("89504e470d0a1a0a"), ".png"), (b"GIF87a", ".gif"), (b"GIF89a", ".gif"))
+    extension = next((suffix for signature, suffix in signatures if image_data.startswith(signature)), None)
+    if extension is None and len(image_data) >= 12 and image_data[:4] == b"RIFF" and image_data[8:12] == b"WEBP":
+        extension = ".webp"
+    if extension is None:
+        raise HTTPException(status_code=400, detail="Unsupported image. Use JPEG, PNG, WebP or GIF.")
+    artwork_dir = Path(settings.artwork_dir)
+    artwork_dir.mkdir(parents=True, exist_ok=True)
+    filename = uuid.uuid4().hex + extension
+    destination = artwork_dir / filename
+    destination.write_bytes(image_data)
+    existing = (await session.execute(text("""
+        SELECT id, local_path FROM entry_assets WHERE collection_entry_id=:entry_id AND asset_kind='cover'
+          AND source_provider_id IS NULL ORDER BY sort_order, created_at LIMIT 1
+    """), {"entry_id": entry_id})).mappings().first()
+    old_path = existing["local_path"] if existing else None
+    try:
+        if existing:
+            await session.execute(text("""
+                UPDATE entry_assets SET url=:url, local_path=:local_path, alt_text=:alt_text, sort_order=0 WHERE id=:asset_id
+            """), {"url": "manual-upload://" + filename, "local_path": filename, "alt_text": "Manually uploaded artwork for " + entry.display_name, "asset_id": existing["id"]})
+        else:
+            await session.execute(text("""
+                INSERT INTO entry_assets (collection_entry_id, asset_kind, url, local_path, alt_text, source_provider_id, sort_order)
+                VALUES (:entry_id, 'cover', :url, :local_path, :alt_text, NULL, 0)
+            """), {"entry_id": entry_id, "url": "manual-upload://" + filename, "local_path": filename, "alt_text": "Manually uploaded artwork for " + entry.display_name})
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        destination.unlink(missing_ok=True)
+        raise HTTPException(status_code=409, detail="Could not save uploaded artwork") from exc
+    if old_path and old_path != filename:
+        import re
+        if re.fullmatch(r"[a-f0-9]{32}\\.(?:jpg|png|webp|gif)", old_path):
+            (artwork_dir / old_path).unlink(missing_ok=True)
+    return RedirectResponse("/collection/" + str(entry_id), status_code=303)
+
+
+@router.post("/collection/{entry_id}/artwork/remove")
+async def collection_remove_artwork(entry_id: uuid.UUID, session: AsyncSession = Depends(get_session)):
+    if await session.get(CollectionEntry, entry_id) is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    asset = (await session.execute(text("""
+        SELECT id, local_path FROM entry_assets WHERE collection_entry_id=:entry_id AND asset_kind='cover'
+          AND source_provider_id IS NULL ORDER BY sort_order, created_at LIMIT 1
+    """), {"entry_id": entry_id})).mappings().first()
+    if asset:
+        await session.execute(text("DELETE FROM entry_assets WHERE id=:asset_id"), {"asset_id": asset["id"]})
+        try:
+            await session.commit()
+        except SQLAlchemyError as exc:
+            await session.rollback()
+            raise HTTPException(status_code=409, detail="Could not remove manual artwork") from exc
+        import re
+        filename = asset["local_path"] or ""
+        if re.fullmatch(r"[a-f0-9]{32}\\.(?:jpg|png|webp|gif)", filename):
+            (Path(settings.artwork_dir) / filename).unlink(missing_ok=True)
+    return RedirectResponse("/collection/" + str(entry_id), status_code=303)
+
+
 @router.post("/collection/{entry_id}/refresh-vgcollect/preview")
 async def collection_refresh_vgcollect_preview(
     request: Request,
@@ -1249,8 +1328,9 @@ async def collection_refresh_vgcollect_apply(
                 asset_id = await session.scalar(text("""
                     SELECT id FROM entry_assets
                     WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+                      AND source_provider_id = :provider_id
                     ORDER BY sort_order LIMIT 1
-                """), {"entry_id": entry_id})
+                """), {"entry_id": entry_id, "provider_id": provider_id})
                 if asset_id:
                     await session.execute(text("""
                         UPDATE entry_assets
