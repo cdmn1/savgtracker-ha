@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.20] - 2026-12-10
+
+### Changed
+- Show artwork upload controls in the main Item details panel only when no cover image is attached. Move upload, replacement, and manual-artwork removal controls into Edit item details.
+
 ## [0.1.19] - 2026-12-10
 
 ### Changed

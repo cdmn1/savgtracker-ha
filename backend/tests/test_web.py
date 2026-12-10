@@ -623,7 +623,9 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     assert uploaded.status_code == 303
     detail = client.get(f"/collection/{entry_id}")
     assert "Manual artwork" in detail.text
-    assert "Upload your own cover image" in detail.text
+    item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
+    assert "Upload your own cover image" not in item_details
+    assert "Upload or replace cover image" in edit_details
     artwork_url = next(
         line.split('src="', 1)[1].split('"', 1)[0]
         for line in detail.text.splitlines()
@@ -653,7 +655,9 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     assert removed.status_code == 303
     detail = client.get(f"/collection/{entry_id}")
     assert "Manual artwork</p>" not in detail.text
-    assert "Upload your own cover image" in detail.text
+    item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
+    assert "Upload your own cover image" in item_details
+    assert "Upload your own cover image" in edit_details
 
 
 def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_path) -> None:
