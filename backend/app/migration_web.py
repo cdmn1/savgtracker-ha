@@ -20,11 +20,7 @@ from app.db.session import get_session
 from app.models.collection import CollectionEntry, TrackerStatus
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
 from app.services.backups import BackupError, create_backup
-from app.services.spreadsheet_migration import (
-    normalize_media,
-    prepare_migration,
-    read_main_sheet,
-)
+from app.services.spreadsheet_migration import prepare_migration, read_main_sheet
 
 router = APIRouter(tags=["spreadsheet migration"])
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
@@ -51,6 +47,15 @@ def _status(value: Any) -> str:
     return "yes"
 
 
+def _optional_value(value: Any) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    result = str(value).strip()
+    if not result or result.casefold() in {"n/a", "na", "n.a.", "none", "null"}:
+        return None
+    return result
+
+
 def _combined_flyer_catalog(row: dict[str, Any]) -> tuple[str, str | None]:
     flyer = _status(row.get("Flyer"))
     catalog = _status(row.get("Catalog"))
@@ -61,8 +66,8 @@ def _combined_flyer_catalog(row: dict[str, Any]) -> tuple[str, str | None]:
     else:
         status = "na"
     descriptions = [
-        str(row.get("FlyerDecription") or "").strip(),
-        str(row.get("CatalogDescription") or "").strip(),
+        _optional_value(row.get("FlyerDecription")),
+        _optional_value(row.get("CatalogDescription")),
     ]
     description = "; ".join(dict.fromkeys(item for item in descriptions if item)) or None
     return status, description
@@ -290,23 +295,23 @@ async def spreadsheet_migration_confirm(
             entry = CollectionEntry(
                 entry_number=row["entry_number"],
                 display_name=str(row["Name"]).strip(),
-                friendly_name=row.get("Subname") or None,
+                friendly_name=_optional_value(row.get("Subname")),
                 item_type_id=item_type.id,
                 system_id=system.id if system else None,
                 region_id=region.id if region else None,
                 release_year=row.get("normalized_release_year"),
-                publisher=row.get("Publisher") or None,
+                publisher=_optional_value(row.get("Publisher")),
                 genre=row.get("normalized_genre"),
                 condition=condition,
                 purchase_price=price,
                 purchase_currency=default_currency if price else None,
                 purchase_date=date.fromisoformat(row["normalized_purchase_date"]) if row.get("normalized_purchase_date") else None,
-                vendor=row.get("Vendor") or None,
-                comments=row.get("Comments") or None,
+                vendor=_optional_value(row.get("Vendor")),
+                comments=_optional_value(row.get("Comments")),
                 last_audited_at=date.fromisoformat(row["normalized_audit_date"]) if row.get("normalized_audit_date") else None,
                 pricecharting_status=TrackerStatus(_status(row.get("PriceCharting"))),
-                barcode=row.get("Barcode") or None,
-                product_code=row.get("ItemCode") or None,
+                barcode=_optional_value(row.get("Barcode")),
+                product_code=_optional_value(row.get("ItemCode")),
             )
             if media:
                 entry.media_formats = [media]
