@@ -407,7 +407,12 @@ async def collection_list(
     return templates.TemplateResponse(
         request=request,
         name="collection_list.html",
-        context={"entries": entries, "search": search or "", "audit_filter": audit_filter, "source_filter": source_filter},
+        context={
+            "entries": entries,
+            "search": search or "",
+            "audit_filter": audit_filter,
+            "source_filter": source_filter,
+        },
     )
 
 
