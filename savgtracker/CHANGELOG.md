@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.15] - 2026-12-10
+
+### Added
+- Added a one-time, review-first OpenDocument spreadsheet (.ods) migration for the named `Main` sheet, with an item preview, explicit replacement confirmation, and a downloadable import report.
+- The migration creates a full safety backup including artwork before replacing collection entries. The replacement is transactional: if import fails, the previous collection remains intact.
+- Imported spreadsheet rows preserve item numbers wherever unique, copy personal acquisition and audit details, normalize known system-name inconsistencies, retain regional codes, map software and hardware to the existing type hierarchy, and carry over per-copy contents and PriceCharting status.
+- The nine rows whose System value is `##############` are excluded. Duplicate/variant relationships and VGCollect links are deliberately left for the user to create manually.
+- Added a collection filter for entries that are not linked to VGCollect, alongside the linked-only filter.
+
+### Data and upgrade notes
+- No database schema migration. The one-time import replaces collection entries only; taxonomy records may be added for systems, regions and media formats used by the spreadsheet. Existing backups, artwork and catalogue data are retained.
+- Source release years outside the supported 1950–2200 range are imported as unset and listed in the migration report. The duplicate source item number is resolved using the lowest available positive number.
+
 ## [0.1.14] - 2026-12-09
 
 ### Added
