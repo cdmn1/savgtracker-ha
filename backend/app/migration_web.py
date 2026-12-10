@@ -44,9 +44,11 @@ def _status(value: Any) -> str:
         return "yes"
     if value is False:
         return "no"
-    if value is not None and str(value).strip():
-        return "yes"
-    return "na"
+    if value is None:
+        return "na"
+    if str(value).strip().casefold() in {"", "n/a", "na", "n.a.", "none", "null"}:
+        return "na"
+    return "yes"
 
 
 def _combined_flyer_catalog(row: dict[str, Any]) -> tuple[str, str | None]:
@@ -292,9 +294,7 @@ async def spreadsheet_migration_confirm(
                 item_type_id=item_type.id,
                 system_id=system.id if system else None,
                 region_id=region.id if region else None,
-                release_year=row.get("Year") if isinstance(row.get("Year"), int) else (
-                    int(float(row["Year"])) if row.get("Year") not in (None, "") and str(row["Year"]).replace(".", "", 1).isdigit() else None
-                ),
+                release_year=row.get("normalized_release_year"),
                 publisher=row.get("Publisher") or None,
                 genre=row.get("normalized_genre"),
                 condition=condition,
@@ -369,6 +369,8 @@ async def spreadsheet_migration_confirm(
             writer.writerow(["Skipped", item["sheet_row"], item.get("source_code"), "", item.get("name"), item["reason"]])
         for item in prepared["number_adjustments"]:
             writer.writerow(["Imported with adjustment", item["sheet_row"], item.get("source_code"), item["assigned_number"], "", item["reason"]])
+        for item in prepared["year_adjustments"]:
+            writer.writerow(["Imported with warning", item["sheet_row"], "", "", item.get("name"), f"Year {item.get('source_year')}: {item['reason']}"])
     state_file.unlink(missing_ok=True)
     return templates.TemplateResponse(
         request=request,
@@ -377,6 +379,7 @@ async def spreadsheet_migration_confirm(
             "imported_count": len(entries),
             "skipped_count": prepared["skipped_count"],
             "adjustments": prepared["number_adjustments"],
+            "year_adjustment_count": len(prepared["year_adjustments"]),
             "backup_name": backup_path.name,
             "report_name": report_name,
         },
