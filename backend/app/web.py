@@ -354,6 +354,7 @@ async def collection_list(
 ):
     search = optional_text(request.query_params.get("q"))
     audit_filter = optional_text(request.query_params.get("audit")) or "all"
+    source_filter = optional_text(request.query_params.get("source")) or "all"
     statement = select(CollectionEntry).options(
         selectinload(CollectionEntry.item_type),
         selectinload(CollectionEntry.system),
@@ -369,6 +370,24 @@ async def collection_list(
                 CollectionEntry.barcode.ilike(term),
             )
         )
+    if source_filter == "unlinked":
+        statement = statement.where(text("""
+            NOT EXISTS (
+                SELECT 1 FROM entry_source_records es
+                JOIN source_providers sp ON sp.id = es.source_provider_id
+                WHERE es.collection_entry_id = collection_entries.id
+                  AND sp.code = 'vgcollect'
+            )
+        """))
+    elif source_filter == "linked":
+        statement = statement.where(text("""
+            EXISTS (
+                SELECT 1 FROM entry_source_records es
+                JOIN source_providers sp ON sp.id = es.source_provider_id
+                WHERE es.collection_entry_id = collection_entries.id
+                  AND sp.code = 'vgcollect'
+            )
+        """))
     today = local_today()
     if audit_filter == "never":
         statement = statement.where(CollectionEntry.last_audited_at.is_(None))
@@ -388,7 +407,7 @@ async def collection_list(
     return templates.TemplateResponse(
         request=request,
         name="collection_list.html",
-        context={"entries": entries, "search": search or "", "audit_filter": audit_filter},
+        context={"entries": entries, "search": search or "", "audit_filter": audit_filter, "source_filter": source_filter},
     )
 
 
