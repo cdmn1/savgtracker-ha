@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.17] - 2026-12-10
+
+### Fixed
+- Added a clearly visible “Import spreadsheet” action to the My Collection page, linking to the one-time ODS migration workflow.
+
+
 ## [0.1.16] - 2026-12-10
 
 ### Fixed
