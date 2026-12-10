@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Spreadsheet migration · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ONE-TIME COLLECTION SETUP</p>
+    <h1>Spreadsheet migration</h1>
+    <p class="muted">Import the Main sheet from your existing OpenDocument spreadsheet. This is separate from VGCollect linking.</p>
+  </div>
+</section>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<div class="notice-card">
+  <strong>Initial collection import</strong>
+  <p>This migration replaces the current collection entries, which you confirmed are test records. It does not delete taxonomy settings, catalogue data, backups or cached artwork. A full safety backup including artwork is created before the import begins.</p>
+  <p>Every imported item starts without a VGCollect association. You can link releases manually later using the “Not linked to VGCollect” collection filter.</p>
+  <p class="muted">Supported file: the original .ods workbook, using its sheet named “Main”.</p>
+</div>
+<form class="form-card" method="post" action="collection/migration/preview" enctype="multipart/form-data">
+  <section class="form-section">
+    <h2>Select spreadsheet</h2>
+    <label class="wide">GamesDatabase.ods
+      <input type="file" name="spreadsheet" accept=".ods,application/vnd.oasis.opendocument.spreadsheet" required>
+    </label>
+    <p class="muted">Maximum upload size: 20 MB. The file is used to prepare a preview and is not retained as a permanent collection attachment.</p>
+  </section>
+  <div class="form-actions">
+    <a class="button secondary" href="collection/import">Back to collection import</a>
+    <button class="button" type="submit">Analyse spreadsheet</button>
+  </div>
+</form>
+{% endblock %}

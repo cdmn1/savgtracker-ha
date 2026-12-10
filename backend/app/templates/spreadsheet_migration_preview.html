@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Review spreadsheet migration · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ONE-TIME COLLECTION SETUP / REVIEW</p>
+    <h1>Review migration</h1>
+    <p class="muted">{{ filename }} · Nothing has been changed yet.</p>
+  </div>
+</section>
+<div class="stats-grid">
+  <article class="stat-card"><span>Source rows</span><strong>{{ prepared.source_count }}</strong></article>
+  <article class="stat-card"><span>Will be imported</span><strong>{{ prepared.import_count }}</strong></article>
+  <article class="stat-card"><span>Will be skipped</span><strong>{{ prepared.skipped_count }}</strong></article>
+  <article class="stat-card"><span>Existing test entries</span><strong>{{ current_count }}</strong></article>
+</div>
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">NORMALIZATION</p><h2>System names</h2></div></div>
+  <p class="muted">Obvious spelling and capitalization inconsistencies are normalized. Backup system entries remain separate from normal systems.</p>
+  <div class="tag-list">
+    {% for system in prepared.system_names %}<span class="tag">{{ system }}</span>{% endfor %}
+  </div>
+  <p class="muted">The nine rows with “##############” in System are excluded. Duplicate/variant links are not recreated.</p>
+  {% if prepared.year_adjustments %}
+    <p class="muted">{{ prepared.year_adjustments|length }} source rows contain a year outside SAVG Tracker's supported range (1950–2200), mostly the spreadsheet's 1900 placeholder. Those years will be imported as unset and listed in the report.</p>
+  {% endif %}
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">SAMPLE</p><h2>First 20 items</h2></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item no.</th><th>Name</th><th>System</th><th>Region</th><th>Type</th><th>Genre</th><th>Condition</th></tr></thead>
+      <tbody>
+      {% for row in sample %}
+        <tr>
+          <td>{{ row.entry_number }}</td>
+          <td>{{ row.Name }}</td>
+          <td>{{ row.normalized_system or "—" }}</td>
+          <td>{% if row.normalized_region %}{{ row.normalized_region[1] }}{% else %}—{% endif %}</td>
+          <td>{{ row.normalized_type[0] }} / {{ row.normalized_type[1] }}</td>
+          <td>{{ row.normalized_genre or "—" }}</td>
+          <td>{{ row.normalized_condition or "—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if prepared.number_adjustments %}
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">ITEM NUMBER REVIEW</p><h2>Number adjustments</h2></div></div>
+  <p class="muted">The existing item numbers are preserved wherever unique. The duplicate number is assigned the lowest available positive number.</p>
+  <div class="table-wrap"><table><thead><tr><th>Spreadsheet row</th><th>Original number</th><th>Assigned number</th><th>Name</th><th>Reason</th></tr></thead><tbody>
+  {% for item in prepared.number_adjustments %}<tr><td>{{ item.sheet_row }}</td><td>{{ item.source_code }}</td><td>{{ item.assigned_number }}</td><td>{{ item.name or "—" }}</td><td>{{ item.reason }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+{% if prepared.skipped %}
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">EXCLUDED</p><h2>Skipped rows</h2></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Spreadsheet row</th><th>Item number</th><th>Name</th><th>Reason</th></tr></thead><tbody>
+  {% for item in prepared.skipped %}<tr><td>{{ item.sheet_row }}</td><td>{{ item.source_code or "—" }}</td><td>{{ item.name or "—" }}</td><td>{{ item.reason }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+<section class="notice-card">
+  <strong>What will be imported</strong>
+  <ul>
+    <li>Item numbers, titles, friendly names, systems, regions, release years and publishers.</li>
+    <li>Software/hardware classification, genre, media format, condition and physical contents.</li>
+    <li>Price paid, purchase date, vendor, comments, last audit date, PriceCharting status, barcode and product code.</li>
+    <li>No duplicate/variant relationships and no VGCollect links. Those remain manual.</li>
+    <li>Currency uses the app's configured default currency when a purchase price exists.</li>
+  </ul>
+  <p>The existing collection will be replaced in one database transaction. If the import fails, the transaction is rolled back. A safety backup is created first.</p>
+</section>
+<form class="form-card" method="post" action="collection/migration/confirm">
+  <input type="hidden" name="token" value="{{ token }}">
+  <label class="confirm-check"><input type="checkbox" name="replace_confirm" required> I understand that this replaces the current test collection with the spreadsheet records.</label>
+  <div class="form-actions">
+    <a class="button secondary" href="collection/migration">Cancel</a>
+    <button class="button" type="submit">Create backup and import {{ prepared.import_count }} items</button>
+  </div>
+</form>
+{% endblock %}

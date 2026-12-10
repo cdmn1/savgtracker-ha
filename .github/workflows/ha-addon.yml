@@ -99,4 +99,9 @@ jobs:
           echo "$IMPORT_PAGE" | grep -q 'id="vgcollect-fetch-status"'
           echo "$IMPORT_PAGE" | grep -q "Fetching information from VGCollect"
           ! echo "$IMPORT_PAGE" | grep -q '<button class="button" type="submit" disabled'
+          MIGRATION_PAGE="$(curl -fsS http://127.0.0.1:18000/collection/migration)"
+          echo "$MIGRATION_PAGE" | grep -q "Spreadsheet migration"
+          echo "$MIGRATION_PAGE" | grep -q 'name="spreadsheet"'
+          COLLECTION_PAGE="$(curl -fsS 'http://127.0.0.1:18000/collection?source=unlinked')"
+          echo "$COLLECTION_PAGE" | grep -q "Not linked to VGCollect"
           curl -fsS -H 'X-Ingress-Path: /api/hassio_ingress/smoke-token' http://127.0.0.1:18000/static/app.css | grep -q -- "--bg:"
