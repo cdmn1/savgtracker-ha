@@ -9,6 +9,11 @@
   </div>
 </section>
 {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+<div class="notice-card">
+  <strong>Have an existing collection spreadsheet?</strong>
+  <p>Use the separate one-time migration workflow to import your existing list, review the results and replace the current test collection safely.</p>
+  <a class="button secondary" href="collection/migration">Open spreadsheet migration</a>
+</div>
 <form class="form-card" id="vgcollect-import-form" method="post" action="collection/import/preview">
   <section class="form-section">
     <h2>Source page</h2>
