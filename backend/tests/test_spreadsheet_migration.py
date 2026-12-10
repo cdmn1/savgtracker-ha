@@ -82,21 +82,31 @@ def test_skips_unknown_system_and_resolves_duplicate_numbers():
             "Type": "HARDWARE", "Media": "HW-Controller", "Area": "J",
         },
         {
-            "sheet_row": 4, "Code": "765", "Name": "Excluded", "System": "##############",
+            "sheet_row": 4, "Code": "1", "Name": "Third", "System": "Saturn",
+            "Type": "Action",
+        },
+        {
+            "sheet_row": 5, "Code": "765", "Name": "Duplicate", "System": "Saturn",
+            "Type": "Action",
+        },
+        {
+            "sheet_row": 6, "Code": "1166", "Name": "Excluded", "System": "##############",
         },
     ]
     prepared = prepare_migration(rows)
-    assert prepared["source_count"] == 3
-    assert prepared["import_count"] == 2
+    assert prepared["source_count"] == 5
+    assert prepared["import_count"] == 4
     assert prepared["skipped_count"] == 1
     assert prepared["rows"][0]["entry_number"] == 765
-    assert prepared["rows"][1]["entry_number"] == 1
+    assert prepared["rows"][1]["entry_number"] == 315
+    assert prepared["rows"][2]["entry_number"] == 1
+    assert prepared["rows"][3]["entry_number"] == 2
     assert prepared["rows"][0]["normalized_system"] == "Mega Drive"
     assert prepared["rows"][0]["normalized_condition"] == "Very good"
     assert prepared["rows"][0]["normalized_release_year"] is None
     assert len(prepared["year_adjustments"]) == 1
     assert prepared["rows"][1]["normalized_type"] == ("HARDWARE", "PERIPHERAL_CONTROLLER")
-    assert prepared["skipped"][0]["sheet_row"] == 4
+    assert prepared["skipped"][0]["sheet_row"] == 6
 
 
 def test_na_values_are_not_treated_as_present_content():
