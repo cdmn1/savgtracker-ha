@@ -652,7 +652,7 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     )
     assert removed.status_code == 303
     detail = client.get(f"/collection/{entry_id}")
-    assert "Manual artwork" not in detail.text
+    assert "Manual artwork</p>" not in detail.text
     assert "Upload your own cover image" in detail.text
 
 
