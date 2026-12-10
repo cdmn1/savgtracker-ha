@@ -28,7 +28,6 @@ SYSTEM_RENAMES = {
     "megadrive": "Mega Drive",
     "megacd": "Mega-CD",
     "neogeo mvs": "Neo Geo MVS",
-    "sn es": "Super NES",
     "snes": "Super NES",
     "super nes": "Super NES",
     "playstation": "PlayStation",
@@ -43,6 +42,9 @@ SYSTEM_RENAMES = {
     "neogeo cd": "Neo Geo CD",
     "neogeo pocket": "Neo Geo Pocket",
     "wiiu": "Wii U",
+    "gameking": "GameKing",
+    "photocd": "Photo CD",
+    "amiga cd 32": "Amiga CD32",
     "dreamcast-backup": "Dreamcast - BACKUP",
 }
 
