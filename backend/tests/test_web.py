@@ -124,6 +124,8 @@ def test_detail_editor_links_variant_to_main_item(client) -> None:
 def test_audit_history_updates_date_and_filters(client) -> None:
     import re
 
+    import re
+
     types_response = client.get("/api/taxonomy/types")
     software = next(
         item_type
@@ -163,7 +165,6 @@ def test_audit_history_updates_date_and_filters(client) -> None:
 def test_catalogue_coverage_aggregates_children_without_cross_region_ownership(client) -> None:
     import os
     import uuid
-import re
 
     import psycopg
 
@@ -686,7 +687,9 @@ def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_
 
 
 
-def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_comparison_inputs(client, monkeypatch) -> None:
+def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_comparison_inputs(
+    client, monkeypatch
+) -> None:
     import os
     import uuid
 
