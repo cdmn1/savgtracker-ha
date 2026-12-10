@@ -16,7 +16,22 @@
     <h2>Item details</h2>
     {% for asset in source_assets %}
       <img src="{% if asset.local_path %}artwork/{{ asset.local_path }}{% else %}static/cover-unavailable.svg{% endif %}" alt="{{ asset.alt_text or entry.display_name }}" style="max-width:180px;max-height:240px;object-fit:contain">
+      {% if asset.source_provider_id is none %}<p class="hint">Manual artwork</p>{% endif %}
     {% endfor %}
+    <div class="artwork-controls">
+      <form method="post" action="collection/{{ entry.id }}/artwork/upload" enctype="multipart/form-data">
+        <label>Upload your own cover image
+          <input type="file" name="artwork" accept="image/jpeg,image/png,image/webp,image/gif" required>
+        </label>
+        <p class="hint">JPEG, PNG, WebP or GIF · maximum 8 MB. Your image takes priority over VGCollect artwork.</p>
+        <button class="button secondary" type="submit">Upload artwork</button>
+      </form>
+      {% if manual_artwork %}
+        <form method="post" action="collection/{{ entry.id }}/artwork/remove" onsubmit="return confirm('Remove the manually uploaded artwork and use VGCollect artwork again, if available?');">
+          <button class="button secondary" type="submit">Remove manual artwork</button>
+        </form>
+      {% endif %}
+    </div>
     <dl class="details">
       <dt>Type</dt><dd>{{ entry.item_type.name }}</dd>
       <dt>Condition</dt><dd>{{ entry.condition or "—" }}</dd>
