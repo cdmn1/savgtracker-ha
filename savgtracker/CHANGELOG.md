@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.18] - 2026-12-10
+
+### Added
+- Added per-item manual cover artwork uploads from the item details page, supporting JPEG, PNG, WebP and GIF images up to 8 MB.
+- Manually uploaded artwork takes priority over VGCollect artwork, can be replaced or removed, and is stored in the persistent add-on artwork folder.
+- VGCollect artwork refreshes update only the VGCollect-sourced asset, preserving a manually uploaded cover.
+
+### Safety and data
+- Uploaded image formats are checked by file signature rather than trusting the supplied filename or browser MIME type.
+- No database migration or collection reset. Existing collection records, VGCollect source links, artwork, backups and taxonomy are preserved.
+
 ## [0.1.17] - 2026-12-10
 
 ### Fixed
