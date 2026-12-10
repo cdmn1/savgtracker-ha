@@ -9,12 +9,12 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import UploadFile
 
 from app.core.config import get_settings
 from app.db.session import get_session
@@ -207,7 +207,10 @@ async def spreadsheet_migration_preview(
         raise HTTPException(status_code=400, detail="Please upload the original .ods file")
     payload = await upload.read(MAX_UPLOAD_BYTES + 1)
     if len(payload) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="The spreadsheet exceeds the 20 MB upload limit")
+        raise HTTPException(
+            status_code=413,
+            detail="The spreadsheet exceeds the 20 MB upload limit",
+        )
     try:
         prepared = prepare_migration(read_main_sheet(payload))
     except ValueError as exc:
@@ -251,16 +254,25 @@ async def spreadsheet_migration_confirm(
     token = str(form.get("token") or "")
     state_file = _state_path(token)
     if not state_file.is_file():
-        raise HTTPException(status_code=410, detail="This migration preview has expired. Upload the file again.")
+        raise HTTPException(
+            status_code=410,
+            detail="This migration preview has expired. Upload the file again.",
+        )
     if form.get("replace_confirm") != "on":
-        raise HTTPException(status_code=400, detail="Confirm that the existing test collection can be replaced")
+        raise HTTPException(
+            status_code=400,
+            detail="Confirm that the existing test collection can be replaced",
+        )
     state = json.loads(state_file.read_text(encoding="utf-8"))
     prepared = state["prepared"]
     rows = prepared["rows"]
     try:
         backup_path = await create_backup(include_artwork=True)
     except BackupError as exc:
-        raise HTTPException(status_code=500, detail=f"Safety backup failed; nothing was changed: {exc}") from exc
+        raise HTTPException(
+            status_code=500,
+            detail=f"Safety backup failed; nothing was changed: {exc}",
+        ) from exc
 
     try:
         system_map, region_map, media_map, type_map = await _ensure_taxonomies(session, rows)
@@ -285,8 +297,14 @@ async def spreadsheet_migration_confirm(
             item_type = type_map[f"{root_code}:{child_code}"]
             region_details = row.get("normalized_region")
             region = region_map.get(region_details[0]) if region_details else None
-            system = system_map.get(row["normalized_system"].casefold()) if row.get("normalized_system") else None
-            media = media_map.get(row["normalized_media"].casefold()) if row.get("normalized_media") else None
+            system = (
+                system_map.get(row["normalized_system"].casefold())
+                if row.get("normalized_system") else None
+            )
+            media = (
+                media_map.get(row["normalized_media"].casefold())
+                if row.get("normalized_media") else None
+            )
             condition = row.get("normalized_condition")
             if condition and condition not in {
                 "Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible"
@@ -307,10 +325,16 @@ async def spreadsheet_migration_confirm(
                 condition=condition,
                 purchase_price=price,
                 purchase_currency=default_currency if price else None,
-                purchase_date=date.fromisoformat(row["normalized_purchase_date"]) if row.get("normalized_purchase_date") else None,
+                purchase_date=(
+                    date.fromisoformat(row["normalized_purchase_date"])
+                    if row.get("normalized_purchase_date") else None
+                ),
                 vendor=_optional_value(row.get("Vendor")),
                 comments=_optional_value(row.get("Comments")),
-                last_audited_at=date.fromisoformat(row["normalized_audit_date"]) if row.get("normalized_audit_date") else None,
+                last_audited_at=(
+                    date.fromisoformat(row["normalized_audit_date"])
+                    if row.get("normalized_audit_date") else None
+                ),
                 pricecharting_status=TrackerStatus(_status(row.get("PriceCharting"))),
                 barcode=_optional_value(row.get("Barcode")),
                 product_code=_optional_value(row.get("ItemCode")),
@@ -329,7 +353,11 @@ async def spreadsheet_migration_confirm(
             }
             for component, source_value in source_fields.items():
                 description = None
-                if component == "sleeve" and isinstance(source_value, str) and source_value.strip().casefold() == "repro":
+                if (
+                    component == "sleeve"
+                    and isinstance(source_value, str)
+                    and source_value.strip().casefold() == "repro"
+                ):
                     description = "REPRO"
                 content_batches[component].append({
                     "entry_id": entry.id,
@@ -371,13 +399,25 @@ async def spreadsheet_migration_confirm(
     report_path = Path(get_settings().export_dir).resolve() / report_name
     with report_path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["Status", "Spreadsheet row", "Original item number", "Assigned item number", "Name", "Reason"])
+        writer.writerow([
+            "Status", "Spreadsheet row", "Original item number",
+            "Assigned item number", "Name", "Reason",
+        ])
         for item in prepared["skipped"]:
-            writer.writerow(["Skipped", item["sheet_row"], item.get("source_code"), "", item.get("name"), item["reason"]])
+            writer.writerow([
+                "Skipped", item["sheet_row"], item.get("source_code"),
+                "", item.get("name"), item["reason"],
+            ])
         for item in prepared["number_adjustments"]:
-            writer.writerow(["Imported with adjustment", item["sheet_row"], item.get("source_code"), item["assigned_number"], item.get("name"), item["reason"]])
+            writer.writerow([
+                "Imported with adjustment", item["sheet_row"], item.get("source_code"),
+                item["assigned_number"], item.get("name"), item["reason"],
+            ])
         for item in prepared["year_adjustments"]:
-            writer.writerow(["Imported with warning", item["sheet_row"], "", "", item.get("name"), f"Year {item.get('source_year')}: {item['reason']}"])
+            writer.writerow([
+                "Imported with warning", item["sheet_row"], "", "",
+                item.get("name"), f"Year {item.get('source_year')}: {item['reason']}",
+            ])
     state_file.unlink(missing_ok=True)
     return templates.TemplateResponse(
         request=request,
