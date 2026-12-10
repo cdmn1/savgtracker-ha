@@ -122,6 +122,8 @@ def test_detail_editor_links_variant_to_main_item(client) -> None:
 
 
 def test_audit_history_updates_date_and_filters(client) -> None:
+    import re
+
     types_response = client.get("/api/taxonomy/types")
     software = next(
         item_type
