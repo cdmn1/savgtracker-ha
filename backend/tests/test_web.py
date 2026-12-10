@@ -598,3 +598,79 @@ def test_taxonomy_manager_explains_display_order_for_all_sections(client) -> Non
     assert page.text.count(help_text) == 4
     assert page.text.count('name="sort_order"') >= 8
 
+
+def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr("app.web.settings.artwork_dir", str(tmp_path))
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/api/collection",
+        json={"display_name": "Manual artwork test", "item_type_id": software["id"]},
+    )
+    assert created.status_code == 201
+    entry_id = created.json()["id"]
+
+    # Minimal PNG signature is sufficient for the server's format sniffing test.
+    png = bytes.fromhex("89504e470d0a1a0a") + b"test-image-data"
+    uploaded = client.post(
+        f"/collection/{entry_id}/artwork/upload",
+        files={"artwork": ("cover.png", png, "image/png")},
+        follow_redirects=False,
+    )
+    assert uploaded.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert "Manual artwork" in detail.text
+    assert "Upload your own cover image" in detail.text
+    artwork_url = next(
+        line.split('src="', 1)[1].split('"', 1)[0]
+        for line in detail.text.splitlines()
+        if "artwork/" in line and "src=" in line
+    )
+    filename = artwork_url.rsplit("/", 1)[-1]
+    assert (tmp_path / filename).read_bytes() == png
+    served = client.get(f"/artwork/{filename}")
+    assert served.status_code == 200
+    assert served.content == png
+
+    replacement = bytes.fromhex("ffd8ff") + b"replacement-jpeg-data"
+    replaced = client.post(
+        f"/collection/{entry_id}/artwork/upload",
+        files={"artwork": ("new-cover.jpg", replacement, "image/jpeg")},
+        follow_redirects=False,
+    )
+    assert replaced.status_code == 303
+    assert not (tmp_path / filename).exists()
+    detail = client.get(f"/collection/{entry_id}")
+    assert "Manual artwork" in detail.text
+
+    removed = client.post(
+        f"/collection/{entry_id}/artwork/remove",
+        follow_redirects=False,
+    )
+    assert removed.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert "Manual artwork" not in detail.text
+    assert "Upload your own cover image" in detail.text
+
+
+def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr("app.web.settings.artwork_dir", str(tmp_path))
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/api/collection",
+        json={"display_name": "Invalid artwork test", "item_type_id": software["id"]},
+    )
+    response = client.post(
+        f"/collection/{created.json()['id']}/artwork/upload",
+        files={"artwork": ("not-image.txt", b"not an image", "text/plain")},
+    )
+    assert response.status_code == 400
+    assert "Unsupported image" in response.text
+    assert list(tmp_path.iterdir()) == []
