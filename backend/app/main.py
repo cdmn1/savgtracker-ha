@@ -13,6 +13,7 @@ from app.api.taxonomy import router as taxonomy_router
 from app.backup_web import router as backup_router
 from app.core.config import get_settings
 from app.db.session import engine
+from app.migration_web import router as migration_router
 from app.services.backups import create_backup, list_backups
 from app.web import STATIC_DIR
 from app.web import router as web_router
@@ -29,6 +30,7 @@ app = FastAPI(
 app.include_router(taxonomy_router)
 app.include_router(collection_router)
 app.include_router(web_router)
+app.include_router(migration_router)
 app.include_router(backup_router)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
