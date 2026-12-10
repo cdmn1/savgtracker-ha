@@ -688,6 +688,7 @@ def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_
 
 def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_comparison_inputs(client, monkeypatch) -> None:
     import os
+    import uuid
 
     import psycopg
 
@@ -739,7 +740,7 @@ def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_compari
             """INSERT INTO entry_source_records
                (collection_entry_id, source_provider_id, source_url, source_record_key)
                VALUES (%s, %s, %s, %s)""",
-            (entry_id, provider_id, "https://www.vgcollect.com/item/79301", "79301"),
+            (uuid.UUID(entry_id), provider_id, "https://www.vgcollect.com/item/79301", "79301"),
         )
 
     response = client.post(f"/collection/{entry_id}/refresh-vgcollect/preview")
