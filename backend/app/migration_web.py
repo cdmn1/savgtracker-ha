@@ -4,7 +4,7 @@ import csv
 import json
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +21,6 @@ from app.models.collection import CollectionEntry, TrackerStatus
 from app.models.taxonomy import ItemType, MediaFormat, Region, System
 from app.services.backups import BackupError, create_backup
 from app.services.spreadsheet_migration import (
-    classify_item_type,
     normalize_media,
     prepare_migration,
     read_main_sheet,
@@ -301,10 +300,10 @@ async def spreadsheet_migration_confirm(
                 condition=condition,
                 purchase_price=price,
                 purchase_currency=default_currency if price else None,
-                purchase_date=row.get("normalized_purchase_date"),
+                purchase_date=date.fromisoformat(row["normalized_purchase_date"]) if row.get("normalized_purchase_date") else None,
                 vendor=row.get("Vendor") or None,
                 comments=row.get("Comments") or None,
-                last_audited_at=row.get("normalized_audit_date"),
+                last_audited_at=date.fromisoformat(row["normalized_audit_date"]) if row.get("normalized_audit_date") else None,
                 pricecharting_status=TrackerStatus(_status(row.get("PriceCharting"))),
                 barcode=row.get("Barcode") or None,
                 product_code=row.get("ItemCode") or None,
