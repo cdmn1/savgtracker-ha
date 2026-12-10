@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from io import BytesIO
 from typing import Any
 from zipfile import BadZipFile, ZipFile
-import xml.etree.ElementTree as ET
 
 NS = {
     "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
@@ -94,7 +94,7 @@ def _cell_value(cell: ET.Element) -> Any:
         "".join(paragraph.itertext()).strip()
         for paragraph in cell.findall("text:p", NS)
     ]
-    text_value = "\\n".join(item for item in paragraphs if item)
+    text_value = "\n".join(item for item in paragraphs if item)
     if text_value:
         return text_value
     raw = cell.get(OFFICE_VALUE + "value")
@@ -304,6 +304,7 @@ def prepare_migration(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "sheet_row": row["sheet_row"],
                 "source_code": _text(row.get("Code")),
                 "assigned_number": candidate,
+                "name": _text(row.get("Name")),
                 "reason": "Missing or invalid source item number",
             })
         elif source_number in seen:
@@ -316,6 +317,7 @@ def prepare_migration(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 "sheet_row": row["sheet_row"],
                 "source_code": source_number,
                 "assigned_number": candidate,
+                "name": _text(row.get("Name")),
                 "reason": "Duplicate source item number",
             })
         else:
