@@ -8,7 +8,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request
+from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select, text
@@ -293,6 +294,7 @@ async def spreadsheet_migration_confirm(
                 condition = None
             price = row.get("normalized_price")
             entry = CollectionEntry(
+                id=uuid.uuid4(),
                 entry_number=row["entry_number"],
                 display_name=str(row["Name"]).strip(),
                 friendly_name=_optional_value(row.get("Subname")),
@@ -373,7 +375,7 @@ async def spreadsheet_migration_confirm(
         for item in prepared["skipped"]:
             writer.writerow(["Skipped", item["sheet_row"], item.get("source_code"), "", item.get("name"), item["reason"]])
         for item in prepared["number_adjustments"]:
-            writer.writerow(["Imported with adjustment", item["sheet_row"], item.get("source_code"), item["assigned_number"], "", item["reason"]])
+            writer.writerow(["Imported with adjustment", item["sheet_row"], item.get("source_code"), item["assigned_number"], item.get("name"), item["reason"]])
         for item in prepared["year_adjustments"]:
             writer.writerow(["Imported with warning", item["sheet_row"], "", "", item.get("name"), f"Year {item.get('source_year')}: {item['reason']}"])
     state_file.unlink(missing_ok=True)
