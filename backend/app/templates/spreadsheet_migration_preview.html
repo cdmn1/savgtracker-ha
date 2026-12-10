@@ -21,6 +21,9 @@
     {% for system in prepared.system_names %}<span class="tag">{{ system }}</span>{% endfor %}
   </div>
   <p class="muted">The nine rows with “##############” in System are excluded. Duplicate/variant links are not recreated.</p>
+  {% if prepared.year_adjustments %}
+    <p class="muted">{{ prepared.year_adjustments|length }} source rows contain a year outside SAVG Tracker's supported range (1950–2200), mostly the spreadsheet's 1900 placeholder. Those years will be imported as unset and listed in the report.</p>
+  {% endif %}
 </section>
 <section class="panel">
   <div class="panel-heading"><div><p class="eyebrow">SAMPLE</p><h2>First 20 items</h2></div></div>
