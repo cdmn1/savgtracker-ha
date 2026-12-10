@@ -4,7 +4,7 @@ import csv
 import json
 import re
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +31,8 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 def _state_path(token: str) -> Path:
     if not re.fullmatch(r"[a-f0-9]{32}", token):
         raise HTTPException(status_code=400, detail="Invalid migration session")
-    root = Path(get_settings().export_dir).resolve()
-    root.mkdir(parents=True, exist_ok=True)
+    root = Path("/tmp/savgtracker-migration-previews")
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
     return root / f"spreadsheet-migration-{token}.json"
 
 
@@ -264,6 +264,13 @@ async def spreadsheet_migration_confirm(
             detail="Confirm that the existing test collection can be replaced",
         )
     state = json.loads(state_file.read_text(encoding="utf-8"))
+    created_at = datetime.fromisoformat(state["created_at"])
+    if datetime.now().astimezone() - created_at > timedelta(hours=1):
+        state_file.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=410,
+            detail="This migration preview has expired. Upload the file again.",
+        )
     prepared = state["prepared"]
     rows = prepared["rows"]
     try:
@@ -397,6 +404,7 @@ async def spreadsheet_migration_confirm(
 
     report_name = f"spreadsheet-migration-report-{datetime.now().strftime('%Y%m%d-%H%M%S')}.csv"
     report_path = Path(get_settings().export_dir).resolve() / report_name
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     with report_path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.writer(handle)
         writer.writerow([
