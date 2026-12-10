@@ -50,8 +50,8 @@
 <section class="panel">
   <div class="panel-heading"><div><p class="eyebrow">ITEM NUMBER REVIEW</p><h2>Number adjustments</h2></div></div>
   <p class="muted">The existing item numbers are preserved wherever unique. The duplicate number is assigned the lowest available positive number.</p>
-  <div class="table-wrap"><table><thead><tr><th>Spreadsheet row</th><th>Original number</th><th>Assigned number</th><th>Reason</th></tr></thead><tbody>
-  {% for item in prepared.number_adjustments %}<tr><td>{{ item.sheet_row }}</td><td>{{ item.source_code }}</td><td>{{ item.assigned_number }}</td><td>{{ item.reason }}</td></tr>{% endfor %}
+  <div class="table-wrap"><table><thead><tr><th>Spreadsheet row</th><th>Original number</th><th>Assigned number</th><th>Name</th><th>Reason</th></tr></thead><tbody>
+  {% for item in prepared.number_adjustments %}<tr><td>{{ item.sheet_row }}</td><td>{{ item.source_code }}</td><td>{{ item.assigned_number }}</td><td>{{ item.name or "—" }}</td><td>{{ item.reason }}</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
 {% endif %}
