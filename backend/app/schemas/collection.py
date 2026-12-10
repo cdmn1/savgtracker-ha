@@ -60,7 +60,6 @@ class CollectionEntryCreate(BaseModel):
     barcode: Optional[str] = Field(default=None, max_length=80)
     release_year: Optional[int] = Field(default=None, ge=1950, le=2200)
     publisher: Optional[str] = None
-    developer: Optional[str] = None
     genre: Optional[str] = None
     description: Optional[str] = None
     condition_notes: Optional[str] = None
@@ -91,7 +90,6 @@ class CollectionEntryUpdate(BaseModel):
     barcode: Optional[str] = Field(default=None, max_length=80)
     release_year: Optional[int] = Field(default=None, ge=1950, le=2200)
     publisher: Optional[str] = None
-    developer: Optional[str] = None
     genre: Optional[str] = None
     description: Optional[str] = None
     condition_notes: Optional[str] = None
@@ -125,7 +123,6 @@ class CollectionEntryRead(BaseModel):
     barcode: Optional[str]
     release_year: Optional[int]
     publisher: Optional[str]
-    developer: Optional[str]
     genre: Optional[str]
     description: Optional[str]
     condition_notes: Optional[str]

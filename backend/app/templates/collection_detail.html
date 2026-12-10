@@ -41,7 +41,6 @@
       <dt>Product code</dt><dd>{{ entry.product_code or "—" }}</dd>
       <dt>Barcode</dt><dd>{{ entry.barcode or "—" }}</dd>
       <dt>Publisher</dt><dd>{{ entry.publisher or "—" }}</dd>
-      <dt>Developer</dt><dd>{{ entry.developer or "—" }}</dd>
       <dt>Genre</dt><dd>{{ entry.genre or "—" }}</dd>
       <dt>Media</dt><dd>{{ entry.media_formats|map(attribute="name")|join(", ") or "—" }}</dd>
       <dt>Price paid</dt><dd>{% if entry.purchase_price is not none %}{{ entry.purchase_price }} {{ entry.purchase_currency or "" }}{% else %}—{% endif %}</dd>
@@ -147,7 +146,6 @@
       <label>Product code<input name="product_code" value="{{ entry.product_code or '' }}"></label>
       <label>Barcode<input name="barcode" value="{{ entry.barcode or '' }}"></label>
       <label>Publisher<input name="publisher" value="{{ entry.publisher or '' }}"></label>
-      <label>Developer<input name="developer" value="{{ entry.developer or '' }}"></label>
       <label>Genre<input name="genre" value="{{ entry.genre or '' }}"></label>
       <label class="wide">Description<textarea name="description" rows="2">{{ entry.description or '' }}</textarea></label>
       <label class="wide">Condition notes<textarea name="condition_notes" rows="2">{{ entry.condition_notes or '' }}</textarea></label>
