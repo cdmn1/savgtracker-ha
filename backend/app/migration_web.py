@@ -403,20 +403,46 @@ async def spreadsheet_migration_confirm(
             "Status", "Spreadsheet row", "Original item number",
             "Assigned item number", "Name", "Reason",
         ])
+        number_adjustments = {
+            item["sheet_row"]: item for item in prepared["number_adjustments"]
+        }
+        year_adjustments = {
+            item["sheet_row"]: item for item in prepared["year_adjustments"]
+        }
+        for row in rows:
+            number_issue = number_adjustments.get(row["sheet_row"])
+            year_issue = year_adjustments.get(row["sheet_row"])
+            reasons = []
+            if number_issue:
+                reasons.append(number_issue["reason"])
+            if year_issue:
+                reasons.append(
+                    f"Year {year_issue['source_year']}: {year_issue['reason']}"
+                )
+            if number_issue and year_issue:
+                status = "Imported with number adjustment and year warning"
+            elif number_issue:
+                status = "Imported with number adjustment"
+            elif year_issue:
+                status = "Imported with year warning"
+            else:
+                status = "Imported"
+            writer.writerow([
+                status,
+                row["sheet_row"],
+                row.get("Code"),
+                row["entry_number"],
+                row.get("Name"),
+                "; ".join(reasons),
+            ])
         for item in prepared["skipped"]:
             writer.writerow([
-                "Skipped", item["sheet_row"], item.get("source_code"),
-                "", item.get("name"), item["reason"],
-            ])
-        for item in prepared["number_adjustments"]:
-            writer.writerow([
-                "Imported with adjustment", item["sheet_row"], item.get("source_code"),
-                item["assigned_number"], item.get("name"), item["reason"],
-            ])
-        for item in prepared["year_adjustments"]:
-            writer.writerow([
-                "Imported with warning", item["sheet_row"], "", "",
-                item.get("name"), f"Year {item.get('source_year')}: {item['reason']}",
+                "Skipped",
+                item["sheet_row"],
+                item.get("source_code"),
+                "",
+                item.get("name"),
+                item["reason"],
             ])
     state_file.unlink(missing_ok=True)
     return templates.TemplateResponse(
