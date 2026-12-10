@@ -153,6 +153,16 @@
 - Additive feature only. No database schema changes or data migrations; existing collection data remains in persistent `/data`.
 
 
+## [0.1.21] - 2026-12-10
+
+### Changed
+- Standardized displayed purchase, last-audited and audit-history dates to `YYYY-MM-DD`.
+- Simplified the VGCollect refresh review: matching values are highlighted with a green MATCH indicator, unchanged matches no longer offer redundant updates, and fetched values are displayed without editable input boxes or separate Current/Fetched comparison lines.
+- Kept the per-field update checkboxes for values that differ and retained explicit selection before applying changes.
+
+### Data and upgrade notes
+- Presentation and review-flow changes only. No database migration or collection reset; existing collection entries, source links, artwork, backups and taxonomy are preserved.
+
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
 ## [0.1.6] - 2026-12-02

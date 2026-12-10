@@ -186,3 +186,12 @@ label.wide { grid-column: 1/-1; }
 .fetch-status[hidden] { display: none; }
 .fetch-status .loading-spinner { flex: 0 0 17px; color: #9fc2ff; }
 @keyframes savg-spin { to { transform: rotate(360deg); } }
+
+
+/* Compact VGCollect refresh review */
+.vgcollect-review-field { display: grid; gap: 8px; }
+.vgcollect-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vgcollect-review-heading .check-option { margin: 0; }
+.vgcollect-review-value { overflow-wrap: anywhere; }
+.vgcollect-review-field.is-matching { border-left: 3px solid #2f9e62; padding-left: 12px; }
+.match-indicator { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; background: rgba(47, 158, 98, .16); color: #43b978; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }

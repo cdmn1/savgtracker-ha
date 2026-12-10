@@ -41,9 +41,9 @@
       <dt>Genre</dt><dd>{{ entry.genre or "—" }}</dd>
       <dt>Media</dt><dd>{{ entry.media_formats|map(attribute="name")|join(", ") or "—" }}</dd>
       <dt>Price paid</dt><dd>{% if entry.purchase_price is not none %}{{ entry.purchase_price }} {{ entry.purchase_currency or "" }}{% else %}—{% endif %}</dd>
-      <dt>Purchase date</dt><dd>{{ entry.purchase_date or "—" }}</dd>
+      <dt>Purchase date</dt><dd>{{ entry.purchase_date.strftime("%Y-%m-%d") if entry.purchase_date else "—" }}</dd>
       <dt>Vendor</dt><dd>{{ entry.vendor or "—" }}</dd>
-      <dt>Last audited</dt><dd>{{ entry.last_audited_at or "Never" }}</dd>
+      <dt>Last audited</dt><dd>{{ entry.last_audited_at.strftime("%Y-%m-%d") if entry.last_audited_at else "Never" }}</dd>
     </dl>
     {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
     {% if source_records %}
@@ -235,7 +235,7 @@
 
 <section class="panel section">
   <h2>Audit history</h2>
-  <p>Last audited: <strong>{{ entry.last_audited_at or "Never" }}</strong></p>
+  <p>Last audited: <strong>{{ entry.last_audited_at.strftime("%Y-%m-%d") if entry.last_audited_at else "Never" }}</strong></p>
   <form method="post" action="collection/{{ entry.id }}/audit">
     <label>Audit notes<textarea name="notes" rows="2" placeholder="Optional notes about this inspection"></textarea></label>
     <div class="form-actions"><button class="button" type="submit">Record audit today</button></div>
@@ -244,7 +244,7 @@
     <div class="audit-history">
       {% for audit in entry.audits %}
         <div class="audit-row">
-          <strong>{{ audit.audited_at.strftime("%Y-%m-%d %H:%M") }}</strong>
+          <strong>{{ audit.audited_at.strftime("%Y-%m-%d") }}</strong>
           {% if audit.notes %}<p>{{ audit.notes }}</p>{% endif %}
         </div>
       {% endfor %}

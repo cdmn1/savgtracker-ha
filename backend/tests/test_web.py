@@ -122,6 +122,8 @@ def test_detail_editor_links_variant_to_main_item(client) -> None:
 
 
 def test_audit_history_updates_date_and_filters(client) -> None:
+    import re
+
     types_response = client.get("/api/taxonomy/types")
     software = next(
         item_type
@@ -151,6 +153,8 @@ def test_audit_history_updates_date_and_filters(client) -> None:
 
     detail = client.get(f"/collection/{entry_id}")
     assert "Box and inserts checked" in detail.text
+    assert re.search(r"Last audited: <strong>\d{4}-\d{2}-\d{2}</strong>", detail.text)
+    assert not re.search(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", detail.text)
     audit_history = client.get(f"/api/collection/{entry_id}/audits")
     assert audit_history.status_code == 200
     assert len(audit_history.json()) == 1
@@ -678,3 +682,74 @@ def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_
     assert response.status_code == 400
     assert "Unsupported image" in response.text
     assert list(tmp_path.iterdir()) == []
+
+
+
+def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_comparison_inputs(
+    client, monkeypatch
+) -> None:
+    import os
+    import uuid
+
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute(
+            "UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'"
+        )
+
+    async def fake_fetch(_url: str) -> dict[str, str | None]:
+        return {
+            "source_url": "https://www.vgcollect.com/item/79301",
+            "source_record_key": "79301",
+            "display_name": "Matching title",
+            "description": "Fetched description",
+            "image_url": None,
+            "product_code": "MATCH-001",
+            "barcode": None,
+            "release_year": "1994",
+            "publisher": "Virgin",
+            "genre": None,
+            "system_name": None,
+            "region_code": None,
+        }
+
+    monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
+    software = next(
+        item_type for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/collection",
+        data={
+            "display_name": "Matching title",
+            "item_type_id": software["id"],
+            "release_year": "1994",
+            "product_code": "MATCH-001",
+        },
+        follow_redirects=False,
+    )
+    entry_id = created.headers["location"].rsplit("/", 1)[-1]
+    with psycopg.connect(dsn) as connection:
+        provider_id = connection.execute(
+            "SELECT id FROM source_providers WHERE code = 'vgcollect'"
+        ).fetchone()[0]
+        connection.execute(
+            """INSERT INTO entry_source_records
+               (collection_entry_id, source_provider_id, source_url, source_record_key)
+               VALUES (%s, %s, %s, %s)""",
+            (uuid.UUID(entry_id), provider_id, "https://www.vgcollect.com/item/79301", "79301"),
+        )
+
+    response = client.post(f"/collection/{entry_id}/refresh-vgcollect/preview")
+    assert response.status_code == 200
+    assert response.text.count("MATCH</span>") >= 3
+    assert "Fetched description" in response.text
+    assert "Current:" not in response.text
+    assert "Fetched:" not in response.text
+    assert '<input name="display_name"' not in response.text
+    assert '<textarea name="description"' not in response.text
+    assert 'name="apply_description"' in response.text
