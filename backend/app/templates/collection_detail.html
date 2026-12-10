@@ -235,7 +235,7 @@
 
 <section class="panel section">
   <h2>Audit history</h2>
-  <p>Last audited: <strong>{{ entry.last_audited_at or "Never" }}</strong></p>
+  <p>Last audited: <strong>{{ entry.last_audited_at.strftime("%Y-%m-%d") if entry.last_audited_at else "Never" }}</strong></p>
   <form method="post" action="collection/{{ entry.id }}/audit">
     <label>Audit notes<textarea name="notes" rows="2" placeholder="Optional notes about this inspection"></textarea></label>
     <div class="form-actions"><button class="button" type="submit">Record audit today</button></div>
