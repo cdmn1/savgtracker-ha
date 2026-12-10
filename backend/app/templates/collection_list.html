@@ -8,7 +8,10 @@
     <h1>My collection</h1>
     <p class="muted">{{ entries|length }} matching physical item(s) · every copy is tracked separately</p>
   </div>
-  <a class="button" href="collection/new">＋ Add item</a>
+  <div class="page-actions">
+    <a class="button secondary" href="collection/migration">Import spreadsheet</a>
+    <a class="button" href="collection/new">＋ Add item</a>
+  </div>
 </section>
 <form class="search-bar" method="get" action="collection">
   <input type="search" name="q" value="{{ search }}" placeholder="Search title, alias, product code or barcode" aria-label="Search collection">
