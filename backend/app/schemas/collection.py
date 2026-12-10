@@ -123,7 +123,6 @@ class CollectionEntryRead(BaseModel):
     barcode: Optional[str]
     release_year: Optional[int]
     publisher: Optional[str]
-    developer: Optional[str]
     genre: Optional[str]
     description: Optional[str]
     condition_notes: Optional[str]
