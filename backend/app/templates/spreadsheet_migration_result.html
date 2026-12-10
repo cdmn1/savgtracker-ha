@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Migration complete · SAVG Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ONE-TIME COLLECTION SETUP</p>
+    <h1>Migration complete</h1>
+    <p class="muted">The spreadsheet collection has been imported successfully.</p>
+  </div>
+</section>
+<div class="stats-grid">
+  <article class="stat-card"><span>Imported</span><strong>{{ imported_count }}</strong></article>
+  <article class="stat-card"><span>Skipped</span><strong>{{ skipped_count }}</strong></article>
+  <article class="stat-card"><span>Number adjustments</span><strong>{{ adjustments|length }}</strong></article>
+</div>
+<section class="notice-card">
+  <strong>Safety backup created</strong>
+  <p>{{ backup_name }} (includes artwork). The existing test collection can be recovered from the Backups page if needed.</p>
+  <p><a class="text-link" href="collection/migration/report/{{ report_name }}">Download migration report</a></p>
+  <p>All imported entries are currently unlinked from VGCollect. Use the collection's “Not linked to VGCollect” filter when you are ready to associate releases manually.</p>
+</section>
+<div class="form-actions">
+  <a class="button" href="collection">Open my collection</a>
+  <a class="button secondary" href="./">Dashboard</a>
+</div>
+{% endblock %}
