@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.30] - 2026-12-12
+
+### Fixed
+- Added the required message identifier to the Home Assistant Android Companion external-bus `bar_code/close` command. The previous command omitted this mandatory field, so the app could ignore the close request even after a barcode result had been received.
+- Added a regression test for the complete close-message shape.
+
+### Data and upgrade notes
+- Barcode bridge fix only. No database migration or collection reset; all existing collection data is preserved.
+
+
 ## [0.1.29] - 2026-12-12
 
 ### Fixed

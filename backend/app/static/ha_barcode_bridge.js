@@ -12,7 +12,7 @@
 
   const closeNativeScanner = () => {
     try {
-      const message = { type: "bar_code/close" };
+      // External-bus messages require an id as well as a type. Without it,\n      // the Android Companion app ignores the close request.\n      const message = { id: Date.now(), type: "bar_code/close" };
       if (window.externalAppV2?.postMessage) {
         window.externalAppV2.postMessage(JSON.stringify({ type: "externalBus", payload: message }));
       } else if (window.externalApp?.externalBus) {
