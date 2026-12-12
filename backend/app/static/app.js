@@ -21,20 +21,43 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// Launch the native scanner directly when the Home Assistant bridge is ready.
-// Keep a real link as a fallback so the control never becomes inert if the
-// Companion bridge cannot be loaded or is unavailable.
+// Preload the native scanner bridge while the collection page is idle.
+// The Android Companion scanner must be launched synchronously from the
+// user's tap; loading the bridge after the tap loses that user activation.
 document.addEventListener("DOMContentLoaded", () => {
   const launchLink = document.querySelector("[data-barcode-launch]");
   if (!launchLink) return;
   const status = document.querySelector("[data-barcode-launch-status]");
   const setStatus = (message) => { if (status) status.textContent = message; };
+
+  let bridgeReady = false;
+  try {
+    if (window.parent.location.origin === window.location.origin) {
+      if (window.parent.__savgTrackerBarcodeBridgeReady) {
+        bridgeReady = true;
+      } else {
+        const loading = window.parent.__savgTrackerBarcodeBridgeLoading ||
+          (window.parent.__savgTrackerBarcodeBridgeLoading = new Promise((resolve, reject) => {
+            const script = window.parent.document.createElement("script");
+            script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Could not load the Home Assistant barcode bridge."));
+            window.parent.document.head.appendChild(script);
+          }));
+        loading.then(() => { bridgeReady = !!window.parent.__savgTrackerBarcodeBridgeReady; })
+          .catch(() => { bridgeReady = false; });
+      }
+    }
+  } catch (_error) {
+    bridgeReady = false;
+  }
+
   launchLink.addEventListener("click", (event) => {
     try {
-      if (window.parent.location.origin !== window.location.origin ||
+      if (!bridgeReady || window.parent.location.origin !== window.location.origin ||
           typeof window.parent.__savgTrackerStartBarcodeScan !== "function") {
         setStatus("Opening barcode scanner…");
-        return; // Follow the link to the scanner page as a safe fallback.
+        return; // Keep the scanner-page link as a safe fallback.
       }
       const started = window.parent.__savgTrackerStartBarcodeScan(window);
       if (!started) {
