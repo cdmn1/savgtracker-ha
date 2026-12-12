@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.27] - 2026-12-12
+
+### Fixed
+- Corrected the Android Companion native barcode result relay to recognize the documented `bar_code/scan_result` and `bar_code/aborted` message types delivered by Home Assistant, instead of only looking for an obsolete `command` field.
+- Added a message identifier to native scan requests and retained compatibility with the earlier result shape.
+- Hid the unused browser video preview until the browser-camera fallback is started, removing its empty video/play placeholder from the native-scanner screen.
+- Clarified that the Home Assistant native scanner detects barcodes automatically; a separate capture button is not part of its native scanning interface.
+
+### Data and upgrade notes
+- Scanner and presentation fix only. No database migration or collection reset; scanning remains read-only and existing collection data is preserved.
+
+
 ## [0.1.26] - 2026-12-12
 
 ### Changed
