@@ -9,6 +9,12 @@
 ### Data and upgrade notes
 - Import/refresh parser fix only. No database migration or collection reset; existing publisher values and all collection data are preserved.
 
+## [0.1.21] - 2026-12-10
+
+### Changed
+- Standardized displayed purchase, last-audited and audit-history dates to `YYYY-MM-DD`.
+- Simplified the VGCollect refresh review with green MATCH indicators and read-only fetched values, removing redundant comparison lines and manual input boxes.
+
 ## [0.1.20] - 2026-12-10
 
 ### Changed
