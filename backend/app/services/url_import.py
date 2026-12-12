@@ -212,7 +212,10 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
     year_match = re.search(r"\b(19[5-9]\d|20\d\d|21\d\d)\b", release_date or "")
     # VGCollect exposes Publisher as a visible labelled field on item pages;
     # it is not consistently included in Schema.org JSON-LD.
+    # VGCollect's item details label is "Publisher(s)" (plural), not
+    # "Publisher". Accept both forms; keep structured metadata as fallback.
     publisher = first(
+        parser.label_values.get("publisher(s)"),
         parser.label_values.get("publisher"),
         product.get("publisher"),
         product.get("brand"),
