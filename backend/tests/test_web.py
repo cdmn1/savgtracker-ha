@@ -802,6 +802,7 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "bar_code/scan_result" in native_bridge.text
     assert "messageType === \"bar_code/scan_result\"" in native_bridge.text
     assert "message?.command === \"bar_code/scan_result\"" in native_bridge.text
+    assert "const resultType = message.command || messageType;" in native_bridge.text
     assert "closeNativeScanner" in native_bridge.text
     assert '{ type: "bar_code/close" }' in native_bridge.text
 
