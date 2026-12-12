@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.32] - 2026-12-12
+
+### Fixed
+- Restore the collection-page Scan barcode control as a real navigation link, so it remains usable even if JavaScript or the Home Assistant Companion bridge fails to load.
+- Launch the native scanner directly when the top-level Home Assistant bridge is ready; otherwise fall back to the barcode scanner page instead of leaving a disabled or inert button.
+- Keep scan-result and cancellation feedback on the collection page.
+
+### Data and upgrade notes
+- Barcode launch reliability fix only. No database migration or collection reset; all existing collection data is preserved.
+
+
 ## [0.1.31] - 2026-12-12
 
 ### Fixed
