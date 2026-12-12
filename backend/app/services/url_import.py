@@ -210,8 +210,13 @@ def parse_item_page(html: str, source_url: str, record_key: str) -> dict[str, st
         parser.label_values.get("released"),
     )
     year_match = re.search(r"\b(19[5-9]\d|20\d\d|21\d\d)\b", release_date or "")
-    brand = product.get("brand") or product.get("publisher")
-    publisher = first(brand)
+    # VGCollect exposes Publisher as a visible labelled field on item pages;
+    # it is not consistently included in Schema.org JSON-LD.
+    publisher = first(
+        parser.label_values.get("publisher"),
+        product.get("publisher"),
+        product.get("brand"),
+    )
     platform = first(product.get("gamePlatform"), product.get("operatingSystem"))
     region_code = None
     if title:

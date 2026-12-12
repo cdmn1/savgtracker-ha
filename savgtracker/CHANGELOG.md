@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.22] - 2026-12-12
+
+### Fixed
+- Fixed VGCollect publisher extraction by reading the visible Publisher field from item-page metadata, with Schema.org publisher/brand data retained as fallback.
+- Added regression tests for pages where Publisher is available only in the visible details table and where it differs from the generic JSON-LD brand.
+
+### Data and upgrade notes
+- Import/refresh parser fix only. No database migration or collection reset; existing publisher values and all collection data are preserved.
+
+## [0.1.21] - 2026-12-10
+
+### Changed
+- Standardized displayed purchase, last-audited and audit-history dates to `YYYY-MM-DD`.
+- Simplified the VGCollect refresh review with green MATCH indicators and read-only fetched values, removing redundant comparison lines and manual input boxes.
+
 ## [0.1.20] - 2026-12-10
 
 ### Changed
