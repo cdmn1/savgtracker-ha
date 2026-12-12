@@ -288,6 +288,16 @@
 
 All notable user-facing changes to the SAVG Tracker Home Assistant app are recorded here, with the newest release first.
 
+## [0.1.33] - 2026-12-12
+
+### Fixed
+- Preload the Home Assistant native barcode bridge on the collection page before the user taps Scan barcode. The Companion scanner must be invoked synchronously during the tap; the previous release checked for a bridge that had never been loaded on that page, so it always followed the scanner-page fallback.
+- Retain the real scanner-page link whenever the bridge is not ready or native launch is unavailable.
+- Added regression coverage for collection-page bridge preloading and direct launch.
+
+### Data and upgrade notes
+- Barcode launch fix only. No database migration or collection reset; all collection data is preserved.
+
 ## [0.1.6] - 2026-12-02
 
 ### Fixed
