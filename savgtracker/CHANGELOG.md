@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.23] - 2026-12-12
+
+### Fixed
+- Added Genre to the initial VGCollect import review form and saved the confirmed value to the new collection entry, matching the existing refresh workflow.
+- Added a regression test covering genre from preview through confirmation and the saved item details.
+
+### Data and upgrade notes
+- Import mapping and form fix only. No database migration or collection reset; existing collection data is preserved.
+
 ## [0.1.22] - 2026-12-12
 
 ### Fixed
