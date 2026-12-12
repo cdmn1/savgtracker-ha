@@ -130,3 +130,28 @@ def test_vgcollect_import_form_shows_loading_feedback() -> None:
     assert 'role="status"' in template
     assert "Fetching information from VGCollect" in template
     assert 'class="loading-spinner"' in template
+
+
+def test_parse_vgcollect_publisher_from_visible_label_without_jsonld() -> None:
+    html = """
+    <html><head><title>Test Game | VGCollect</title></head>
+    <body><table>
+      <tr><th>Publisher:</th><td>Acclaim Entertainment</td></tr>
+    </table></body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/126", "126")
+    assert parsed["publisher"] == "Acclaim Entertainment"
+
+
+def test_parse_vgcollect_publisher_prefers_visible_label_to_jsonld_brand() -> None:
+    html = """
+    <html><head><title>Test Game | VGCollect</title>
+      <script type="application/ld+json">
+      {"@type":"Product","name":"Test Game","brand":{"@type":"Brand","name":"Generic Brand"}}
+      </script>
+    </head><body><table>
+      <tr><th>Publisher:</th><td>Actual Publisher</td></tr>
+    </table></body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/127", "127")
+    assert parsed["publisher"] == "Actual Publisher"
