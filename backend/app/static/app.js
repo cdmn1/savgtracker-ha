@@ -21,48 +21,49 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// Launch the Home Assistant native scanner directly from the collection button.
+// Launch the native scanner directly when the Home Assistant bridge is ready.
+// Keep a real link as a fallback so the control never becomes inert if the
+// Companion bridge cannot be loaded or is unavailable.
 document.addEventListener("DOMContentLoaded", () => {
-  const launchButton = document.querySelector("[data-barcode-launch]");
-  if (!launchButton) return;
-  const setLaunchStatus = (message) => {
-    const status = document.querySelector("[data-barcode-launch-status]");
-    if (status) status.textContent = message;
-  };
-  const loadBridge = () => {
-    if (window.parent.__savgTrackerBarcodeBridgeReady) return Promise.resolve();
-    if (!window.parent.__savgTrackerBarcodeBridgeLoading) {
-      window.parent.__savgTrackerBarcodeBridgeLoading = new Promise((resolve, reject) => {
-        const script = window.parent.document.createElement("script");
-        script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("Could not load the Home Assistant barcode bridge."));
-        window.parent.document.head.appendChild(script);
-      });
-    }
-    return window.parent.__savgTrackerBarcodeBridgeLoading;
-  };
-  launchButton.disabled = true;
-  loadBridge().then(() => { launchButton.disabled = false; setLaunchStatus("Ready to scan. Tap Scan barcode to open the Home Assistant camera."); }).catch((error) => { launchButton.disabled = false; setLaunchStatus(error.message || "The Home Assistant scanner could not be prepared."); });
-  launchButton.addEventListener("click", () => {
+  const launchLink = document.querySelector("[data-barcode-launch]");
+  if (!launchLink) return;
+  const status = document.querySelector("[data-barcode-launch-status]");
+  const setStatus = (message) => { if (status) status.textContent = message; };
+  launchLink.addEventListener("click", (event) => {
     try {
-      if (window.parent.location.origin !== window.location.origin || typeof window.parent.__savgTrackerStartBarcodeScan !== "function") throw new Error("The Home Assistant native scanner is unavailable. Open the barcode page to use the browser camera or manual entry.");
-      launchButton.disabled = true;
-      setLaunchStatus("Opening the Home Assistant barcode scanner…");
-      window.parent.__savgTrackerStartBarcodeScan(window);
-    } catch (error) { launchButton.disabled = false; setLaunchStatus(error.message || "Could not open the Home Assistant scanner."); }
+      if (window.parent.location.origin !== window.location.origin ||
+          typeof window.parent.__savgTrackerStartBarcodeScan !== "function") {
+        setStatus("Opening barcode scanner…");
+        return; // Follow the link to the scanner page as a safe fallback.
+      }
+      const started = window.parent.__savgTrackerStartBarcodeScan(window);
+      if (!started) {
+        setStatus("Opening barcode scanner…");
+        return; // The native bridge declined; follow the fallback link.
+      }
+      event.preventDefault();
+      setStatus("Scanner opened. Point your camera at the barcode.");
+    } catch (_error) {
+      setStatus("Opening barcode scanner…");
+      // Do not prevent the anchor's normal navigation on any failure.
+    }
   });
   window.addEventListener("message", (event) => {
-    if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.type !== "savgtracker-native-barcode-result") return;
-    launchButton.disabled = false;
+    if (event.source !== window.parent || event.origin !== window.location.origin ||
+        event.data?.type !== "savgtracker-native-barcode-result") return;
     if (event.data.command === "bar_code/scan_result") {
       const barcode = String(event.data.payload?.rawValue || "").replace(/[^0-9]/g, "");
-      if (barcode.length >= 6 && barcode.length <= 14) { const target = new URL("collection/barcode-scan", document.baseURI); target.searchParams.set("barcode", barcode); window.location.assign(target.href); }
-      else setLaunchStatus("The scanned value was not a supported EAN/UPC barcode. Tap Scan barcode to try again.");
-    } else if (event.data.command === "bar_code/aborted") setLaunchStatus("Barcode scan cancelled. Tap Scan barcode to try again.");
-    else setLaunchStatus(event.data.message || "The Home Assistant scanner is unavailable.");
+      if (barcode.length >= 6 && barcode.length <= 14) {
+        const target = new URL("collection/barcode-scan", document.baseURI);
+        target.searchParams.set("barcode", barcode);
+        window.location.assign(target.href);
+      } else setStatus("Unsupported barcode. Please try again.");
+    } else if (event.data.command === "bar_code/aborted") {
+      setStatus("Barcode scan cancelled. Tap Scan barcode to try again.");
+    } else if (event.data.message) setStatus(event.data.message);
   });
 });
+
 // Phone camera barcode search using the browser's native Barcode Detection API.
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.querySelector("[data-barcode-scanner]");
