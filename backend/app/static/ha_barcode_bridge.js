@@ -1,12 +1,27 @@
 // Runs in the top-level Home Assistant frontend, not the SAVG Tracker
 // Ingress iframe. Native barcode results are delivered to window.externalBus
 // as messages whose type is bar_code/scan_result or bar_code/aborted.
+// The Companion scanner deliberately stays open after a result; the frontend
+// must send bar_code/close once it has received the barcode.
 (() => {
   if (window.__savgTrackerBarcodeBridgeReady) return;
   window.__savgTrackerBarcodeBridgeReady = true;
 
   let requestingFrame = null;
   const originalExternalBus = window.externalBus;
+
+  const closeNativeScanner = () => {
+    try {
+      const message = { type: "bar_code/close" };
+      if (window.externalAppV2?.postMessage) {
+        window.externalAppV2.postMessage(JSON.stringify({ type: "externalBus", payload: message }));
+      } else if (window.externalApp?.externalBus) {
+        window.externalApp.externalBus(JSON.stringify(message));
+      }
+    } catch (_error) {
+      // The result is still delivered to SAVG Tracker if closing is unavailable.
+    }
+  };
 
   if (typeof originalExternalBus === "function") {
     window.externalBus = function (rawMessage) {
@@ -17,12 +32,17 @@
         if ((messageType === "bar_code/scan_result" || messageType === "bar_code/aborted" ||
              message?.command === "bar_code/scan_result" || message?.command === "bar_code/aborted") &&
             requestingFrame) {
+          const resultType = messageType || message.command;
           requestingFrame.postMessage({
             type: "savgtracker-native-barcode-result",
-            command: messageType || message.command,
+            command: resultType,
             payload: message.payload || {}
           }, window.location.origin);
           requestingFrame = null;
+          // Home Assistant intentionally keeps its native scanner open after
+          // detection so callers can decide whether to continue scanning.
+          // SAVG Tracker handles one barcode per scan, so close it immediately.
+          if (resultType === "bar_code/scan_result") closeNativeScanner();
         }
       } catch (_error) {
         // Preserve the Home Assistant external-bus handler for all messages.

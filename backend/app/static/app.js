@@ -244,6 +244,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   nativeButton?.addEventListener("click", startNativeScan);
 
+  // The barcode page is opened by the collection's "Scan barcode" action.
+  // Try the Home Assistant native scanner immediately, without requiring a
+  // second tap. If this is not the Companion app, the bridge reports that the
+  // native scanner is unavailable and the browser/manual alternatives remain.
+  if (nativeButton) startNativeScan();
+
   startButton.addEventListener("click", startCamera);
   stopButton.addEventListener("click", () => {
     stopCamera();

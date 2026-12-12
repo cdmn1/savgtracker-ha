@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.28] - 2026-12-12
+
+### Fixed
+- Automatically send Home Assistant's documented `bar_code/close` command as soon as a native scan result is received. The Companion app intentionally leaves its scanner open after detection so callers can decide whether to continue scanning; SAVG Tracker uses one barcode per scan and now dismisses the camera immediately.
+- The detected barcode is relayed to the collection search as before, which displays a searching status followed by matching copies or the no-match/add-item action.
+
+### Data and upgrade notes
+- Scanner interaction fix only. No database migration or collection reset; barcode searches remain read-only and existing collection data is preserved.
+
+
 ## [0.1.27] - 2026-12-12
 
 ### Fixed

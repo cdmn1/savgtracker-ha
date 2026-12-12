@@ -793,6 +793,7 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "bar_code/scan" in scanner_script
     assert "bar_code/scan_result" in scanner_script
     assert "ha_barcode_bridge.js" in scanner_script
+    assert "if (nativeButton) startNativeScan();" in scanner_script
     assert "BarcodeDetector" in scanner_script
     native_bridge = client.get("/static/ha_barcode_bridge.js")
     assert native_bridge.status_code == 200
@@ -801,6 +802,8 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "bar_code/scan_result" in native_bridge.text
     assert "messageType === \"bar_code/scan_result\"" in native_bridge.text
     assert "message?.command === \"bar_code/scan_result\"" in native_bridge.text
+    assert "closeNativeScanner" in native_bridge.text
+    assert '{ type: "bar_code/close" }' in native_bridge.text
 
     results = client.get("/collection/barcode-search", params={"barcode": "012345678905"})
     assert results.status_code == 200

@@ -13,20 +13,20 @@
 <section class="panel barcode-scanner" data-barcode-scanner>
   <div>
     <h2>Home Assistant camera scanner</h2>
-    <p class="hint">On Android, Home Assistant opens its native scanner, which reads barcodes automatically when they are in focus. The browser camera is an alternative for secure HTTPS connections.</p>
+    <p class="hint">On Android, the Home Assistant scanner opens automatically and reads barcodes as soon as they are in focus. The browser camera is available as an alternative on secure HTTPS connections.</p>
   </div>
   <div class="barcode-camera" hidden>
     <video data-barcode-video autoplay muted playsinline aria-label="Live barcode camera preview"></video>
     <div class="barcode-camera-frame" aria-hidden="true"></div>
   </div>
   <div class="barcode-controls">
-    <button class="button" type="button" data-barcode-native>Scan with Home Assistant</button>
+    <button class="button" type="button" data-barcode-native>Open Home Assistant scanner</button>
     <button class="button secondary" type="button" data-barcode-start>Use browser camera</button>
     <button class="button secondary" type="button" data-barcode-stop hidden>Stop camera</button>
     <button class="button secondary" type="button" data-barcode-switch hidden>Switch camera</button>
     <button class="button secondary" type="button" data-barcode-torch hidden>Turn torch on</button>
   </div>
-  <p class="barcode-status" data-barcode-status role="status" aria-live="polite">Choose a scanner above, or enter the barcode manually. A successful scan searches your collection automatically.</p>
+  <p class="barcode-status" data-barcode-status role="status" aria-live="polite">Opening the Home Assistant scanner… A successful scan searches your collection automatically.</p>
   <div class="form-section">
     <h2>Enter barcode manually</h2>
     <form class="barcode-manual" method="get" action="collection/barcode-scan">
