@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Scan barcode · SAVG Tracker{% endblock %}
+{% block section_name %}Barcode search{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">COLLECTION SEARCH</p>
+    <h1>Scan a barcode</h1>
+    <p class="muted">Use your phone camera to find every matching physical copy in your collection.</p>
+  </div>
+  <a class="button secondary" href="collection">Back to collection</a>
+</section>
+<section class="panel barcode-scanner" data-barcode-scanner>
+  <div>
+    <h2>Camera scanner</h2>
+    <p class="hint">Supports EAN-13, EAN-8, UPC-A and UPC-E where your browser provides barcode detection. Camera access may require permission.</p>
+  </div>
+  <div class="barcode-camera">
+    <video data-barcode-video autoplay muted playsinline aria-label="Live barcode camera preview"></video>
+    <div class="barcode-camera-frame" aria-hidden="true"></div>
+  </div>
+  <div class="barcode-controls">
+    <button class="button" type="button" data-barcode-start>Start camera</button>
+    <button class="button secondary" type="button" data-barcode-stop hidden>Stop camera</button>
+    <button class="button secondary" type="button" data-barcode-switch hidden>Switch camera</button>
+    <button class="button secondary" type="button" data-barcode-torch hidden>Turn torch on</button>
+  </div>
+  <p class="barcode-status" data-barcode-status role="status" aria-live="polite">Press Start camera and allow camera access. The scanner stops automatically after reading a barcode.</p>
+  <div class="form-section">
+    <h2>Enter barcode manually</h2>
+    <form class="barcode-manual" method="get" action="collection/barcode-scan">
+      <label>EAN / UPC barcode
+        <input type="text" name="barcode" inputmode="numeric" autocomplete="off" placeholder="Enter barcode digits" value="{{ barcode }}" pattern="[0-9 -]{6,20}">
+      </label>
+      <button class="button secondary" type="submit">Search collection</button>
+    </form>
+  </div>
+  <div id="barcode-results" aria-live="polite">
+    {% if barcode %}
+      <h2>Barcode results</h2>
+      <p class="muted">Barcode: {{ barcode }}</p>
+      {% if matches %}
+        <p>{{ matches|length }} matching physical item(s). Choose the exact copy or variant:</p>
+        <div class="barcode-match-list">
+          {% for entry in matches %}
+            <a class="barcode-match" href="collection/{{ entry.id }}">
+              <strong>#{{ entry.entry_number }} · {{ entry.display_name }}</strong>
+              {% if entry.friendly_name %}<small>{{ entry.friendly_name }}</small>{% endif %}
+              <small>{{ entry.system.name if entry.system else "System not specified" }}{% if entry.region %} · {{ entry.region.name }}{% endif %}</small>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="barcode-no-match">No item in your collection has this barcode.</p>
+        <a class="button" href="collection/new?barcode={{ barcode }}">Add a new item with this barcode</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
