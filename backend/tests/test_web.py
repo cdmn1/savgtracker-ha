@@ -788,7 +788,11 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert page.status_code == 200
     assert "Scan a barcode" in page.text
     assert "Enter barcode manually" in page.text
-    assert "BarcodeDetector" in client.get("/static/app.js").text
+    scanner_script = client.get("/static/app.js").text
+    assert "bar_code/scan" in scanner_script
+    assert "bar_code/scan_result" in scanner_script
+    assert "externalAppV2" in scanner_script
+    assert "BarcodeDetector" in scanner_script
 
     results = client.get("/collection/barcode-search", params={"barcode": "012345678905"})
     assert results.status_code == 200
