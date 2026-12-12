@@ -799,6 +799,23 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
         "Barcode Search Copy B",
     }
 
+    upc_a_entry = client.post(
+        "/collection",
+        data={
+            "display_name": "UPC-A Expanded Copy",
+            "item_type_id": software["id"],
+            "barcode": "042100005264",
+            "purchase_currency": "EUR",
+        },
+        follow_redirects=False,
+    )
+    assert upc_a_entry.status_code == 303
+    upc_e_results = client.get("/collection/barcode-search", params={"barcode": "04252614"})
+    assert upc_e_results.status_code == 200
+    assert "UPC-A Expanded Copy" in {
+        entry["display_name"] for entry in upc_e_results.json()["matches"]
+    }
+
     no_match = client.get("/collection/barcode-search", params={"barcode": "999999999999"})
     assert no_match.status_code == 200
     assert no_match.json()["matches"] == []
