@@ -426,6 +426,18 @@ async def find_barcode_matches(session: AsyncSession, barcode: str) -> list[Coll
         equivalents.add("0" + normalized)
     elif len(normalized) == 13 and normalized.startswith("0"):
         equivalents.add(normalized[1:])
+    elif len(normalized) == 8 and normalized[0] in {"0", "1"}:
+        number_system, x1, x2, x3, x4, x5, x6, check_digit = normalized
+        if x6 in {"0", "1", "2"}:
+            upc_a = number_system + x1 + x2 + x6 + "0000" + x3 + x4 + x5 + check_digit
+        elif x6 == "3":
+            upc_a = number_system + x1 + x2 + x3 + "00000" + x4 + x5 + check_digit
+        elif x6 == "4":
+            upc_a = number_system + x1 + x2 + x3 + x4 + "00000" + x5 + check_digit
+        else:
+            upc_a = number_system + x1 + x2 + x3 + x4 + x5 + "0000" + x6 + check_digit
+        equivalents.add(upc_a)
+        equivalents.add("0" + upc_a)
     statement = (
         select(CollectionEntry)
         .options(selectinload(CollectionEntry.system), selectinload(CollectionEntry.region))
@@ -476,10 +488,15 @@ async def collection_new(
 ):
     context = await taxonomy_context(session)
     suggested_number = await reserve_entry_number(session)
+    barcode_value = optional_text(request.query_params.get("barcode")) or ""
     return templates.TemplateResponse(
         request=request,
         name="collection_new.html",
-        context=context | {"error": None, "suggested_number": suggested_number, "barcode_value": optional_text(request.query_params.get("barcode")) or ""},
+        context=context | {
+            "error": None,
+            "suggested_number": suggested_number,
+            "barcode_value": barcode_value,
+        },
     )
 
 
