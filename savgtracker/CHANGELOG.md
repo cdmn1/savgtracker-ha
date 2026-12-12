@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.26] - 2026-12-12
+
+### Changed
+- Added an attempt to use the Home Assistant Android Companion app native barcode scanner from the SAVG Tracker Ingress page, relaying scan results into the collection search while preserving the Home Assistant external-bus handler.
+- Retained browser camera scanning for secure contexts and manual barcode entry as fallbacks.
+- Added a clear timeout/fallback message if the native app does not return a scan result to the Ingress page.
+
+### Data and upgrade notes
+- No database migration or collection reset. Barcode scanning remains read-only; existing collection records and audit history are unchanged.
+
+
 ## [0.1.25] - 2026-12-12
 
 ### Added

@@ -12,15 +12,16 @@
 </section>
 <section class="panel barcode-scanner" data-barcode-scanner>
   <div>
-    <h2>Camera scanner</h2>
-    <p class="hint">Supports EAN-13, EAN-8, UPC-A and UPC-E where your browser provides barcode detection. Camera access may require permission.</p>
+    <h2>Home Assistant camera scanner</h2>
+    <p class="hint">On Android, try the Home Assistant native scanner first. If it is unavailable inside Ingress, the browser camera remains available on secure HTTPS connections.</p>
   </div>
   <div class="barcode-camera">
     <video data-barcode-video autoplay muted playsinline aria-label="Live barcode camera preview"></video>
     <div class="barcode-camera-frame" aria-hidden="true"></div>
   </div>
   <div class="barcode-controls">
-    <button class="button" type="button" data-barcode-start>Start camera</button>
+    <button class="button" type="button" data-barcode-native>Scan with Home Assistant</button>
+    <button class="button secondary" type="button" data-barcode-start>Use browser camera</button>
     <button class="button secondary" type="button" data-barcode-stop hidden>Stop camera</button>
     <button class="button secondary" type="button" data-barcode-switch hidden>Switch camera</button>
     <button class="button secondary" type="button" data-barcode-torch hidden>Turn torch on</button>

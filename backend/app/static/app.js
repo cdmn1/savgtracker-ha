@@ -185,6 +185,63 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // Load a tiny bridge script into the top-level Home Assistant page. The
+  // Companion app requires native scanner requests to originate in the main
+  // WebView frame, while SAVG Tracker itself runs inside an Ingress iframe.
+  const nativeButton = root.querySelector("[data-barcode-native]");
+  let nativeScanPending = false;
+  let nativeScanTimeout = null;
+
+  const startNativeScan = async () => {
+    try {
+      if (window.parent.location.origin !== window.location.origin) {
+        throw new Error("The Home Assistant page is not same-origin.");
+      }
+      if (!window.parent.__savgTrackerBarcodeBridgeReady) {
+        if (!window.parent.__savgTrackerBarcodeBridgeLoading) {
+          window.parent.__savgTrackerBarcodeBridgeLoading = new Promise((resolve, reject) => {
+            const script = window.parent.document.createElement("script");
+            script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Could not load the Home Assistant barcode bridge."));
+            window.parent.document.head.appendChild(script);
+          });
+        }
+        await window.parent.__savgTrackerBarcodeBridgeLoading;
+      }
+      nativeScanPending = true;
+      nativeButton.disabled = true;
+      setStatus("Opening the Home Assistant barcode scanner…");
+      window.parent.postMessage({ type: "savgtracker-native-barcode-request" }, window.location.origin);
+      nativeScanTimeout = window.setTimeout(() => {
+        if (!nativeScanPending) return;
+        nativeScanPending = false;
+        nativeButton.disabled = false;
+        setStatus("The Home Assistant scanner did not return a result. You can enter the barcode manually.");
+      }, 20000);
+    } catch (error) {
+      nativeButton.disabled = false;
+      setStatus(error.message || "The Home Assistant native scanner is unavailable here. Enter the barcode manually.");
+    }
+  };
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.origin !== window.location.origin ||
+        event.data?.type !== "savgtracker-native-barcode-result" || !nativeScanPending) return;
+    nativeScanPending = false;
+    nativeButton.disabled = false;
+    if (nativeScanTimeout) window.clearTimeout(nativeScanTimeout);
+    if (event.data.command === "bar_code/scan_result") {
+      searchBarcode(event.data.payload?.rawValue);
+    } else if (event.data.command === "bar_code/aborted") {
+      setStatus("Barcode scan cancelled. You can scan again or enter the barcode manually.");
+    } else {
+      setStatus(event.data.message || "The Home Assistant native scanner is unavailable. Enter the barcode manually.");
+    }
+  });
+
+  nativeButton?.addEventListener("click", startNativeScan);
+
   startButton.addEventListener("click", startCamera);
   stopButton.addEventListener("click", () => {
     stopCamera();
