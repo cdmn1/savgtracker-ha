@@ -9,3 +9,19 @@ def test_native_barcode_close_message_has_required_external_bus_id() -> None:
         / "ha_barcode_bridge.js"
     ).read_text(encoding="utf-8")
     assert 'const message = { id: Date.now(), type: "bar_code/close" };' in bridge
+
+
+def test_collection_barcode_action_preloads_bridge_before_direct_launch() -> None:
+    app = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "static"
+        / "app.js"
+    ).read_text(encoding="utf-8")
+    assert 'script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;' in app
+    assert (
+        "loading.then(() => { bridgeReady = !!window.parent.__savgTrackerBarcodeBridgeReady; })"
+        in app
+    )
+    assert "if (!bridgeReady || window.parent.location.origin !== window.location.origin" in app
+    assert "window.parent.__savgTrackerStartBarcodeScan(window)" in app
