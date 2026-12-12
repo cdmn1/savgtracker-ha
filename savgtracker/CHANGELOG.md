@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.31] - 2026-12-12
+
+### Fixed
+- Make the collection page Scan barcode button launch the Home Assistant Companion native scanner directly from the original button press, instead of navigating to an intermediate scanning page.
+- Prepare the Home Assistant barcode bridge before enabling the button, invoke the native scan synchronously during the click to preserve Android user activation, and navigate to barcode results only after a successful scan.
+- Prevent the results page from immediately launching a second scan.
+- Added regression coverage for the direct-launch button and result navigation.
+
+### Data and upgrade notes
+- Barcode launch-flow fix only. No database migration or collection reset; all existing collection data is preserved.
+
+
 ## [0.1.30] - 2026-12-12
 
 ### Fixed
