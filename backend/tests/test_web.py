@@ -766,7 +766,7 @@ def test_collection_scan_button_launches_native_scanner_without_intermediate_pag
     page = client.get("/collection")
     assert page.status_code == 200
     assert "data-barcode-launch" in page.text
-    assert '<button class="button secondary" type="button" data-barcode-launch>Scan barcode</button>' in page.text
+    assert (\n        '<button class="button secondary" type="button" data-barcode-launch>Scan barcode</button>'\n        in page.text\n    )
     assert 'href="collection/barcode-scan">Scan barcode</a>' not in page.text
     script = client.get("/static/app.js").text
     assert "window.parent.__savgTrackerStartBarcodeScan(window)" in script
@@ -803,7 +803,7 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "bar_code/scan" in scanner_script
     assert "bar_code/scan_result" in scanner_script
     assert "ha_barcode_bridge.js" in scanner_script
-    assert 'if (nativeButton && !new URLSearchParams(window.location.search).has("barcode")) startNativeScan();' in scanner_script
+    assert (\n        'if (nativeButton && !new URLSearchParams(window.location.search).has("barcode")) startNativeScan();'\n        in scanner_script\n    )
     assert "BarcodeDetector" in scanner_script
     native_bridge = client.get("/static/ha_barcode_bridge.js")
     assert native_bridge.status_code == 200
