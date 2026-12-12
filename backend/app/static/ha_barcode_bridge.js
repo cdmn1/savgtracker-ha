@@ -1,6 +1,6 @@
 // Runs in the top-level Home Assistant frontend, not the SAVG Tracker
-// Ingress iframe. This is required because the Companion app only accepts
-// native external-bus commands from the main WebView frame.
+// Ingress iframe. Native barcode results are delivered to window.externalBus
+// as messages whose type is bar_code/scan_result or bar_code/aborted.
 (() => {
   if (window.__savgTrackerBarcodeBridgeReady) return;
   window.__savgTrackerBarcodeBridgeReady = true;
@@ -13,12 +13,13 @@
       let message = rawMessage;
       try {
         if (typeof rawMessage === "string") message = JSON.parse(rawMessage);
-        if (message?.type === "command" &&
-            (message.command === "bar_code/scan_result" || message.command === "bar_code/aborted") &&
+        const messageType = message?.type;
+        if ((messageType === "bar_code/scan_result" || messageType === "bar_code/aborted" ||
+             message?.command === "bar_code/scan_result" || message?.command === "bar_code/aborted") &&
             requestingFrame) {
           requestingFrame.postMessage({
             type: "savgtracker-native-barcode-result",
-            command: message.command,
+            command: messageType || message.command,
             payload: message.payload || {}
           }, window.location.origin);
           requestingFrame = null;
@@ -39,6 +40,7 @@
     requestingFrame = frame;
 
     const message = {
+      id: Date.now(),
       type: "bar_code/scan",
       payload: {
         title: "Scan game barcode",
