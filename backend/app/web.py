@@ -654,6 +654,7 @@ async def collection_import_confirm(
             product_code=optional_text(form.get("product_code")),
             barcode=optional_text(form.get("barcode")),
             publisher=optional_text(form.get("publisher")),
+            genre=optional_text(form.get("genre")),
             description=optional_text(form.get("description")),
         )
         media_format_id = optional_uuid(form.get("media_format_id"))
