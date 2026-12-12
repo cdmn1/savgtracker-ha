@@ -766,10 +766,11 @@ def test_collection_scan_button_launches_native_scanner_without_intermediate_pag
     page = client.get("/collection")
     assert page.status_code == 200
     assert "data-barcode-launch" in page.text
-    assert "Scan barcode</button>" in page.text
-    assert 'href="collection/barcode-scan">Scan barcode</a>' not in page.text
+    assert '<a class="button secondary" href="collection/barcode-scan" data-barcode-launch>Scan barcode</a>' in page.text
+
     script = client.get("/static/app.js").text
     assert "window.parent.__savgTrackerStartBarcodeScan(window)" in script
+    assert "Do not prevent the anchor" in script
     assert "window.location.assign(target.href)" in script
 
 
