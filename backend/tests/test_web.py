@@ -344,6 +344,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert "Syndicate - Sega Mega CD [EU]" in preview.text
     assert "Nothing has been saved yet" in preview.text
     assert 'name="genre" value="Strategy"' in preview.text
+    assert 'name="publisher" value="Virgin"' in preview.text
 
     software = next(
         item_type
@@ -374,6 +375,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert "https://cdn.example/cover.jpg" not in detail.text
     assert "T-88065-50" in detail.text
     assert "Strategy" in detail.text
+    assert "Virgin" in detail.text
 
 
 def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
@@ -752,6 +754,7 @@ def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_compari
     assert response.status_code == 200
     assert response.text.count("MATCH</span>") >= 3
     assert "Fetched description" in response.text
+    assert "Virgin" in response.text
     assert "Current:" not in response.text
     assert "Fetched:" not in response.text
     assert '<input name="display_name"' not in response.text

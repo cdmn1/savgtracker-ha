@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.24] - 2026-12-12
+
+### Fixed
+- Corrected VGCollect publisher extraction to recognize the actual visible field label, "Publisher(s)", while retaining support for "Publisher" and structured metadata fallbacks.
+- Added regression coverage using the exact plural label and confirmed the publisher value appears in both initial import and refresh review.
+
+### Data and upgrade notes
+- Import parser fix only. No database migration or collection reset; existing collection data and manually entered publisher values are preserved.
+
 ## [0.1.23] - 2026-12-12
 
 ### Fixed

@@ -155,3 +155,30 @@ def test_parse_vgcollect_publisher_prefers_visible_label_to_jsonld_brand() -> No
     """
     parsed = parse_item_page(html, "https://www.vgcollect.com/item/127", "127")
     assert parsed["publisher"] == "Actual Publisher"
+
+
+
+def test_parse_vgcollect_publisher_s_label_without_jsonld() -> None:
+    # This is the exact label used in VGCollect's live item-page details.
+    html = """
+    <html><head><title>Road Avenger | VGCollect</title></head>
+    <body><table>
+      <tr><th>Publisher(s):</th><td>Sega</td></tr>
+    </table></body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/44000", "44000")
+    assert parsed["publisher"] == "Sega"
+
+
+def test_parse_vgcollect_publisher_s_label_precedes_jsonld_brand() -> None:
+    html = """
+    <html><head><title>Road Avenger | VGCollect</title>
+      <script type="application/ld+json">
+      {"@type":"Product","name":"Road Avenger","brand":{"@type":"Brand","name":"Generic Brand"}}
+      </script>
+    </head><body><table>
+      <tr><th>Publisher(s):</th><td>Sega</td></tr>
+    </table></body></html>
+    """
+    parsed = parse_item_page(html, "https://www.vgcollect.com/item/44000", "44000")
+    assert parsed["publisher"] == "Sega"
