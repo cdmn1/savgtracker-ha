@@ -23,7 +23,8 @@
       <div class="sidebar-label">WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
         <a href="./" class="{% if request.url.path.rstrip('/') == '' or request.url.path.rstrip('/') == '/' %}active{% endif %}"><span class="nav-icon">⌂</span> Overview</a>
-        <a href="collection" class="{% if '/collection' in request.url.path %}active{% endif %}"><span class="nav-icon">▦</span> My collection</a>
+        <a href="collection" class="{% if '/collection' in request.url.path and 'barcode-scan' not in request.url.path %}active{% endif %}"><span class="nav-icon">▦</span> My collection</a>
+        <a href="collection/barcode-scan" class="{% if 'barcode-scan' in request.url.path %}active{% endif %}"><span class="nav-icon">▣</span> Scan barcode</a>
         <a href="taxonomy" class="{% if '/taxonomy' in request.url.path %}active{% endif %}"><span class="nav-icon">⚙</span> Catalogue setup</a>
         <a href="backups" class="{% if '/backups' in request.url.path %}active{% endif %}"><span class="nav-icon">▣</span> Backups</a>
       </nav>

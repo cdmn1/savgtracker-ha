@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.25] - 2026-12-12
+
+### Added
+- Added a phone-friendly barcode scanner using the browser's native camera barcode detection for EAN-13, EAN-8, UPC-A and UPC-E where supported.
+- Added manual barcode search as a fallback, shows every matching physical copy/variant, and offers a new-item form with the scanned barcode prefilled when no match exists.
+- Added camera start/stop, rear/front camera switching and a torch control when the device/browser exposes those capabilities. The camera stops after a successful scan; scanning never changes collection records.
+- Added descriptive help text to each Taxonomy Manager category, explaining regions, system hierarchy, media formats and item types.
+
+### Data and upgrade notes
+- No database migration or collection reset. Barcode scanning is read-only; a new entry is created only after the user explicitly saves the prefilled form. Existing collection records, relationships, audit history, artwork, backups and taxonomy are preserved.
+- The scanner searches only the local SAVG Tracker database; it does not call an external barcode catalogue or pricing service.
+
+
+
 ## [0.1.24] - 2026-12-12
 
 ### Fixed

@@ -760,3 +760,78 @@ def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_compari
     assert '<input name="display_name"' not in response.text
     assert '<textarea name="description"' not in response.text
     assert 'name="apply_description"' in response.text
+
+
+def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> None:
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    for title, barcode in (
+        ("Barcode Search Copy A", "012-345-678-905"),
+        ("Barcode Search Copy B", "012345678905"),
+    ):
+        created = client.post(
+            "/collection",
+            data={
+                "display_name": title,
+                "item_type_id": software["id"],
+                "barcode": barcode,
+                "purchase_currency": "EUR",
+            },
+            follow_redirects=False,
+        )
+        assert created.status_code == 303
+
+    page = client.get("/collection/barcode-scan")
+    assert page.status_code == 200
+    assert "Scan a barcode" in page.text
+    assert "Enter barcode manually" in page.text
+    assert "BarcodeDetector" in client.get("/static/app.js").text
+
+    results = client.get("/collection/barcode-search", params={"barcode": "012345678905"})
+    assert results.status_code == 200
+    payload = results.json()
+    assert payload["barcode"] == "012345678905"
+    assert {entry["display_name"] for entry in payload["matches"]} == {
+        "Barcode Search Copy A",
+        "Barcode Search Copy B",
+    }
+
+    upc_a_entry = client.post(
+        "/collection",
+        data={
+            "display_name": "UPC-A Expanded Copy",
+            "item_type_id": software["id"],
+            "barcode": "042100005264",
+            "purchase_currency": "EUR",
+        },
+        follow_redirects=False,
+    )
+    assert upc_a_entry.status_code == 303
+    upc_e_results = client.get("/collection/barcode-search", params={"barcode": "04252614"})
+    assert upc_e_results.status_code == 200
+    assert "UPC-A Expanded Copy" in {
+        entry["display_name"] for entry in upc_e_results.json()["matches"]
+    }
+
+    no_match = client.get("/collection/barcode-search", params={"barcode": "999999999999"})
+    assert no_match.status_code == 200
+    assert no_match.json()["matches"] == []
+    add_page = client.get("/collection/new", params={"barcode": "999999999999"})
+    assert add_page.status_code == 200
+    assert 'name="barcode" value="999999999999"' in add_page.text
+
+
+def test_taxonomy_manager_explains_each_category(client) -> None:
+    page = client.get("/taxonomy")
+    assert page.status_code == 200
+    for description in (
+        "Regions identify the release market",
+        "Systems represent consoles and platforms",
+        "Media formats describe the physical carrier",
+        "Item types classify what the physical item is",
+    ):
+        assert description in page.text
+

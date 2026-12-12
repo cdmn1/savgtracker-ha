@@ -195,3 +195,24 @@ label.wide { grid-column: 1/-1; }
 .vgcollect-review-value { overflow-wrap: anywhere; }
 .vgcollect-review-field.is-matching { border-left: 3px solid #2f9e62; padding-left: 12px; }
 .match-indicator { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; background: rgba(47, 158, 98, .16); color: #43b978; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
+
+
+/* Barcode scanner */
+.barcode-scanner { display: grid; gap: 16px; }
+.barcode-camera { position: relative; overflow: hidden; max-width: 720px; margin: 0 auto; width: 100%; aspect-ratio: 16 / 9; background: #05080e; border: 1px solid var(--line); border-radius: 14px; }
+.barcode-camera video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.barcode-camera-frame { position: absolute; inset: 30% 10%; border: 2px solid #8fc1ff; border-radius: 12px; box-shadow: 0 0 0 999px #0005; pointer-events: none; }
+.barcode-controls { display: flex; flex-wrap: wrap; gap: 9px; }
+.barcode-status { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--muted); }
+.barcode-manual { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; }
+.barcode-manual label { flex: 1 1 220px; }
+.barcode-match-list { display: grid; gap: 9px; margin-top: 12px; }
+.barcode-match { display: grid; gap: 3px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); }
+.barcode-match:hover { border-color: var(--accent); background: var(--surface-3); }
+.barcode-match small { color: var(--muted); }
+.barcode-no-match { margin: 10px 0 16px; color: var(--warning); }
+.taxonomy-section-description { margin-top: 8px; line-height: 1.5; }
+@media (max-width: 560px) {
+  .barcode-camera { aspect-ratio: 4 / 3; }
+  .barcode-controls .button { flex: 1 1 auto; }
+}

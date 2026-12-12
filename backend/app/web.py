@@ -416,6 +416,71 @@ async def collection_list(
     )
 
 
+async def find_barcode_matches(session: AsyncSession, barcode: str) -> list[CollectionEntry]:
+    """Find all matching entries, normalizing punctuation and UPC-A/EAN-13 equivalents."""
+    normalized = "".join(character for character in barcode if character.isdigit())
+    if not normalized:
+        return []
+    equivalents = {normalized}
+    if len(normalized) == 12:
+        equivalents.add("0" + normalized)
+    elif len(normalized) == 13 and normalized.startswith("0"):
+        equivalents.add(normalized[1:])
+    elif len(normalized) == 8 and normalized[0] in {"0", "1"}:
+        number_system, x1, x2, x3, x4, x5, x6, check_digit = normalized
+        if x6 in {"0", "1", "2"}:
+            upc_a = number_system + x1 + x2 + x6 + "0000" + x3 + x4 + x5 + check_digit
+        elif x6 == "3":
+            upc_a = number_system + x1 + x2 + x3 + "00000" + x4 + x5 + check_digit
+        elif x6 == "4":
+            upc_a = number_system + x1 + x2 + x3 + x4 + "00000" + x5 + check_digit
+        else:
+            upc_a = number_system + x1 + x2 + x3 + x4 + x5 + "0000" + x6 + check_digit
+        equivalents.add(upc_a)
+        equivalents.add("0" + upc_a)
+    statement = (
+        select(CollectionEntry)
+        .options(selectinload(CollectionEntry.system), selectinload(CollectionEntry.region))
+        .where(func.regexp_replace(CollectionEntry.barcode, r"[^0-9]", "", "g").in_(equivalents))
+        .order_by(CollectionEntry.entry_number.asc())
+    )
+    return list((await session.scalars(statement)).all())
+
+
+@router.get("/collection/barcode-scan")
+async def barcode_scan_page(request: Request, session: AsyncSession = Depends(get_session)):
+    barcode = optional_text(request.query_params.get("barcode")) or ""
+    normalized = "".join(character for character in barcode if character.isdigit())
+    matches = await find_barcode_matches(session, normalized) if normalized else []
+    return templates.TemplateResponse(
+        request=request,
+        name="barcode_scan.html",
+        context={"barcode": normalized, "matches": matches},
+    )
+
+
+@router.get("/collection/barcode-search")
+async def barcode_search(barcode: str, session: AsyncSession = Depends(get_session)):
+    normalized = "".join(character for character in barcode if character.isdigit())
+    if len(normalized) < 6 or len(normalized) > 14:
+        raise HTTPException(status_code=400, detail="Enter a valid barcode")
+    matches = await find_barcode_matches(session, normalized)
+    return {
+        "barcode": normalized,
+        "matches": [
+            {
+                "id": str(entry.id),
+                "entry_number": entry.entry_number,
+                "display_name": entry.display_name,
+                "friendly_name": entry.friendly_name,
+                "system": entry.system.name if entry.system else None,
+                "region": entry.region.name if entry.region else None,
+                "barcode": entry.barcode,
+            }
+            for entry in matches
+        ],
+    }
+
 @router.get("/collection/new")
 async def collection_new(
     request: Request,
@@ -423,10 +488,15 @@ async def collection_new(
 ):
     context = await taxonomy_context(session)
     suggested_number = await reserve_entry_number(session)
+    barcode_value = optional_text(request.query_params.get("barcode")) or ""
     return templates.TemplateResponse(
         request=request,
         name="collection_new.html",
-        context=context | {"error": None, "suggested_number": suggested_number},
+        context=context | {
+            "error": None,
+            "suggested_number": suggested_number,
+            "barcode_value": barcode_value,
+        },
     )
 
 
