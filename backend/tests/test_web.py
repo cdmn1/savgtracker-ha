@@ -801,6 +801,8 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "bar_code/scan_result" in native_bridge.text
     assert "messageType === \"bar_code/scan_result\"" in native_bridge.text
     assert "message?.command === \"bar_code/scan_result\"" in native_bridge.text
+    assert "closeNativeScanner" in native_bridge.text
+    assert '{ type: "bar_code/close" }' in native_bridge.text
 
     results = client.get("/collection/barcode-search", params={"barcode": "012345678905"})
     assert results.status_code == 200
