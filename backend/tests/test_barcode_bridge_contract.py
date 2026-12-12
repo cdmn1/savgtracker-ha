@@ -19,6 +19,9 @@ def test_collection_barcode_action_preloads_bridge_before_direct_launch() -> Non
         / "app.js"
     ).read_text(encoding="utf-8")
     assert 'script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;' in app
-    assert "loading.then(() => { bridgeReady = !!window.parent.__savgTrackerBarcodeBridgeReady; })" in app
+    assert (
+        "loading.then(() => { bridgeReady = !!window.parent.__savgTrackerBarcodeBridgeReady; })"
+        in app
+    )
     assert "if (!bridgeReady || window.parent.location.origin !== window.location.origin" in app
     assert "window.parent.__savgTrackerStartBarcodeScan(window)" in app
