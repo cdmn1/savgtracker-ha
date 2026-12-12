@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.29] - 2026-12-12
+
+### Fixed
+- Correctly read the Android Companion external-bus command envelope: `type` identifies the message as a command, while `command` contains `bar_code/scan_result` or `bar_code/aborted`. Previously the bridge could mistake the generic envelope type for the barcode command, preventing immediate result handling and scanner dismissal.
+- Close the native scanner after forwarding a detected barcode, then show the collection search feedback and matching/no-match result.
+
+### Data and upgrade notes
+- Scanner bridge fix only. No database migration or collection reset; barcode searches remain read-only and existing collection data is preserved.
+
+
 ## [0.1.28] - 2026-12-12
 
 ### Fixed
