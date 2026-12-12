@@ -318,6 +318,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
             "barcode": "3455192256440",
             "release_year": "1994",
             "publisher": "Virgin",
+            "genre": "Strategy",
         }
 
     monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
@@ -342,6 +343,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert preview.status_code == 200
     assert "Syndicate - Sega Mega CD [EU]" in preview.text
     assert "Nothing has been saved yet" in preview.text
+    assert 'name="genre" value="Strategy"' in preview.text
 
     software = next(
         item_type
@@ -358,6 +360,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
             "product_code": "T-88065-50",
             "barcode": "3455192256440",
             "publisher": "Virgin",
+            "genre": "Strategy",
             "description": "European release",
             "image_url": "https://cdn.example/cover.jpg",
         },
@@ -370,6 +373,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert "artwork/" + ("a" * 32) + ".jpg" in detail.text
     assert "https://cdn.example/cover.jpg" not in detail.text
     assert "T-88065-50" in detail.text
+    assert "Strategy" in detail.text
 
 
 def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
