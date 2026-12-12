@@ -46,6 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (stream) stream.getTracks().forEach((track) => track.stop());
     stream = null;
     video.srcObject = null;
+    root.querySelector(".barcode-camera").hidden = true;
     startButton.hidden = false;
     stopButton.hidden = true;
     torchButton.hidden = true;
@@ -164,6 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
         video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }
       });
       video.srcObject = stream;
+      root.querySelector(".barcode-camera").hidden = false;
       await video.play();
       active = true;
       startButton.hidden = true;
