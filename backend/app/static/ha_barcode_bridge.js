@@ -32,7 +32,9 @@
         if ((messageType === "bar_code/scan_result" || messageType === "bar_code/aborted" ||
              message?.command === "bar_code/scan_result" || message?.command === "bar_code/aborted") &&
             requestingFrame) {
-          const resultType = messageType || message.command;
+          // Android Companion sends `{ type: "command", command: "bar_code/scan_result" }`.
+          // Prefer the command field; `type` is only the envelope discriminator.
+          const resultType = message.command || messageType;
           requestingFrame.postMessage({
             type: "savgtracker-native-barcode-result",
             command: resultType,
