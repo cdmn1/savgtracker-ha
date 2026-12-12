@@ -808,7 +808,7 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "BarcodeDetector" in scanner_script
     native_bridge = client.get("/static/ha_barcode_bridge.js")
     assert native_bridge.status_code == 200
-    assert "savgtracker-native-barcode-request" in native_bridge
+    assert "savgtracker-native-barcode-request" in native_bridge.text
     assert "window.__savgTrackerStartBarcodeScan = startBarcodeScan;" in native_bridge.text
     assert "bar_code/scan" in native_bridge.text
     assert "bar_code/scan_result" in native_bridge.text
