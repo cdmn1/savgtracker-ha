@@ -375,13 +375,13 @@ async def statistics_dashboard(
     regions = list((await session.scalars(select(Region))).all())
     region_by_id = {item.id: item for item in regions}
 
-    def root_type_code(item_type_id: uuid.UUID) -> str | None:
-        current = type_by_id.get(item_type_id)
-        visited: set[uuid.UUID] = set()
-        while current and current.parent_id and current.id not in visited:
-            visited.add(current.id)
-            current = type_by_id.get(current.parent_id)
-        return current.code if current else None
+    software_root_ids = {
+        item.id for item in item_types
+        if item.code.casefold() == "software" and item.parent_id is None
+    }
+    software_type_ids = software_root_ids | {
+        item.id for item in item_types if item.parent_id in software_root_ids
+    }
 
     def root_system_name(system_id: uuid.UUID | None) -> str:
         current = system_by_id.get(system_id) if system_id else None
@@ -391,10 +391,7 @@ async def statistics_dashboard(
             current = system_by_id.get(current.parent_id)
         return current.name if current else "Unassigned"
 
-    games = [
-        entry for entry in all_entries
-        if root_type_code(entry.item_type_id) == "SOFTWARE"
-    ]
+    games = [entry for entry in all_entries if entry.item_type_id in software_type_ids]
 
     month_start = today.replace(day=1)
     previous_month_start = months_ago(month_start, 1)
