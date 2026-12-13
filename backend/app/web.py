@@ -349,6 +349,89 @@ async def home(
     )
 
 
+
+
+@router.get("/audits")
+async def audit_dashboard(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    today = local_today()
+    total_items = await session.scalar(
+        select(func.count()).select_from(CollectionEntry)
+    ) or 0
+    audited_today = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.last_audited_at == today
+        )
+    ) or 0
+    never_audited = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.last_audited_at.is_(None)
+        )
+    ) or 0
+    overdue = await session.scalar(
+        select(func.count()).select_from(CollectionEntry).where(
+            CollectionEntry.last_audited_at < months_ago(today, 6)
+        )
+    ) or 0
+    recently_audited = list((await session.scalars(
+        select(CollectionEntry)
+        .options(
+            selectinload(CollectionEntry.system),
+            selectinload(CollectionEntry.region),
+        )
+        .where(CollectionEntry.last_audited_at.is_not(None))
+        .order_by(CollectionEntry.last_audited_at.desc(), CollectionEntry.entry_number.asc())
+        .limit(10)
+    )).all())
+    return templates.TemplateResponse(
+        request=request,
+        name="audits.html",
+        context={
+            "total_items": total_items,
+            "audited_today": audited_today,
+            "never_audited": never_audited,
+            "overdue": overdue,
+            "recently_audited": recently_audited,
+        },
+    )
+
+
+@router.get("/audits/{entry_id}")
+async def audit_entry_profile(
+    request: Request,
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.scalar(
+        select(CollectionEntry)
+        .options(
+            selectinload(CollectionEntry.system),
+            selectinload(CollectionEntry.region),
+            selectinload(CollectionEntry.audits),
+        )
+        .where(CollectionEntry.id == entry_id)
+    )
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    source_asset = (await session.execute(
+        text("""
+            SELECT asset.local_path, asset.alt_text
+            FROM entry_assets AS asset
+            WHERE asset.collection_entry_id = :entry_id AND asset.asset_kind = 'cover'
+            ORDER BY (asset.source_provider_id IS NULL) DESC, asset.sort_order, asset.created_at
+            LIMIT 1
+        """),
+        {"entry_id": entry_id},
+    )).mappings().first()
+    return templates.TemplateResponse(
+        request=request,
+        name="audit_entry.html",
+        context={"entry": entry, "source_asset": source_asset},
+    )
+
+
 @router.get("/collection")
 async def collection_list(
     request: Request,
@@ -453,11 +536,18 @@ async def find_barcode_matches(session: AsyncSession, barcode: str) -> list[Coll
 async def barcode_scan_page(request: Request, session: AsyncSession = Depends(get_session)):
     barcode = optional_text(request.query_params.get("barcode")) or ""
     normalized = "".join(character for character in barcode if character.isdigit())
+    audit_mode = request.query_params.get("mode") == "audit"
     matches = await find_barcode_matches(session, normalized) if normalized else []
+    if audit_mode and len(matches) == 1:
+        return RedirectResponse(f"/audits/{matches[0].id}", status_code=303)
     return templates.TemplateResponse(
         request=request,
         name="barcode_scan.html",
-        context={"barcode": normalized, "matches": matches},
+        context={
+            "barcode": normalized,
+            "matches": matches,
+            "audit_mode": audit_mode,
+        },
     )
 
 
@@ -1138,7 +1228,8 @@ async def collection_audit(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=409, detail="Could not record item audit") from exc
-    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+    destination = f"/audits/{entry_id}" if form.get("return_to") == "audits" else f"/collection/{entry_id}"
+    return RedirectResponse(destination, status_code=303)
 
 
 @router.post("/collection/{entry_id}/contents")

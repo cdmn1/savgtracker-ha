@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Scan barcode · SAVG Tracker{% endblock %}
-{% block section_name %}Barcode search{% endblock %}
+{% block title %}{% if audit_mode %}Barcode audit{% else %}Scan barcode{% endif %} · SAVG Tracker{% endblock %}
+{% block section_name %}{% if audit_mode %}Audits{% else %}Barcode search{% endif %}{% endblock %}
 {% block content %}
 <section class="page-heading">
   <div>
-    <p class="eyebrow">COLLECTION SEARCH</p>
-    <h1>Scan a barcode</h1>
-    <p class="muted">Use your phone camera to find every matching physical copy in your collection.</p>
+    <p class="eyebrow">{% if audit_mode %}PHYSICAL AUDIT{% else %}COLLECTION SEARCH{% endif %}</p>
+    <h1>{% if audit_mode %}Scan a barcode to audit{% else %}Scan a barcode{% endif %}</h1>
+    <p class="muted">{% if audit_mode %}Scan the barcode on one physical copy to open its quick audit profile.{% else %}Use your phone camera to find every matching physical copy in your collection.{% endif %}</p>
   </div>
-  <a class="button secondary" href="collection">Back to collection</a>
+  <a class="button secondary" href="{% if audit_mode %}audits{% else %}collection{% endif %}">Back to {% if audit_mode %}audits{% else %}collection{% endif %}</a>
 </section>
 <section class="panel barcode-scanner" data-barcode-scanner>
   <div>
@@ -30,6 +30,7 @@
   <div class="form-section">
     <h2>Enter barcode manually</h2>
     <form class="barcode-manual" method="get" action="collection/barcode-scan">
+      {% if audit_mode %}<input type="hidden" name="mode" value="audit">{% endif %}
       <label>EAN / UPC barcode
         <input type="text" name="barcode" inputmode="numeric" autocomplete="off" placeholder="Enter barcode digits" value="{{ barcode }}" pattern="[0-9 -]{6,20}">
       </label>
@@ -44,7 +45,7 @@
         <p>{{ matches|length }} matching physical item(s). Choose the exact copy or variant:</p>
         <div class="barcode-match-list">
           {% for entry in matches %}
-            <a class="barcode-match" href="collection/{{ entry.id }}">
+            <a class="barcode-match" href="{% if audit_mode %}audits{% else %}collection{% endif %}/{{ entry.id }}">
               <strong>#{{ entry.entry_number }} · {{ entry.display_name }}</strong>
               {% if entry.friendly_name %}<small>{{ entry.friendly_name }}</small>{% endif %}
               <small>{{ entry.system.name if entry.system else "System not specified" }}{% if entry.region %} · {{ entry.region.name }}{% endif %}</small>

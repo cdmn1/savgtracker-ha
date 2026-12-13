@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Audit · {{ entry.display_name }} · SAVG Tracker{% endblock %}
+{% block section_name %}Audits{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="audits">Audits</a><span>›</span><span>#{{ entry.entry_number }}</span></div>
+<section class="page-heading audit-profile-heading">
+  <div>
+    <p class="eyebrow">PHYSICAL ITEM · #{{ entry.entry_number }}</p>
+    <h1>{{ entry.display_name }}</h1>
+    {% if entry.friendly_name %}<p class="muted">{{ entry.friendly_name }}</p>{% endif %}
+    <p class="muted">{{ entry.system.name if entry.system else "System not specified" }}{% if entry.region %} · {{ entry.region.name }}{% endif %}</p>
+  </div>
+  <a class="button secondary" href="audits">Back to audits</a>
+</section>
+
+<section class="panel audit-profile">
+  <div class="audit-profile-item">
+    {% if source_asset and source_asset.local_path %}
+      <img class="audit-cover" src="artwork/{{ source_asset.local_path }}" alt="{{ source_asset.alt_text or entry.display_name }}">
+    {% else %}
+      <img class="audit-cover audit-cover-placeholder" src="static/cover-unavailable.svg" alt="No cover artwork">
+    {% endif %}
+    <div class="audit-item-meta">
+      <p class="eyebrow">ITEM DETAILS</p>
+      <dl class="details">
+        <dt>Collection number</dt><dd>#{{ entry.entry_number }}</dd>
+        <dt>System</dt><dd>{{ entry.system.name if entry.system else "—" }}</dd>
+        <dt>Region</dt><dd>{{ entry.region.name if entry.region else "—" }}</dd>
+        <dt>Release year</dt><dd>{{ entry.release_year or "—" }}</dd>
+        <dt>Barcode</dt><dd>{{ entry.barcode or "—" }}</dd>
+        <dt>Product code</dt><dd>{{ entry.product_code or "—" }}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="audit-last-check">
+    <span>LAST AUDIT</span>
+    <strong>{% if entry.last_audited_at %}{{ entry.last_audited_at.strftime("%Y-%m-%d") }}{% else %}Never audited{% endif %}</strong>
+  </div>
+  <form method="post" action="collection/{{ entry.id }}/audit" class="audit-record-form">
+    <input type="hidden" name="return_to" value="audits">
+    <button class="button audit-record-button" type="submit"><span aria-hidden="true">✓</span> Record audit today</button>
+  </form>
+  <p class="hint audit-safety-note">This records the audit date only. It does not change the item's condition, contents or personal details.</p>
+</section>
+
+<section class="panel section audit-history-panel">
+  <h2>Audit history</h2>
+  {% if entry.audits %}
+    <div class="audit-history">
+      {% for audit in entry.audits %}
+        <div class="audit-row">
+          <strong>{{ audit.audited_at.strftime("%Y-%m-%d") }}</strong>
+          {% if audit.notes %}<p>{{ audit.notes }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No previous audits have been recorded for this copy.</p>
+  {% endif %}
+</section>
+{% endblock %}

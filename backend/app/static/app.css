@@ -217,3 +217,31 @@ label.wide { grid-column: 1/-1; }
   .barcode-camera { aspect-ratio: 4 / 3; }
   .barcode-controls .button { flex: 1 1 auto; }
 }
+
+
+/* Barcode-assisted physical audits */
+.audit-scan-button { min-height: 48px; padding: 12px 20px; font-size: 14px; }
+.audit-stats { margin-bottom: 8px; }
+.audit-date { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.audit-profile { display: grid; gap: 20px; max-width: 900px; }
+.audit-profile-item { display: flex; align-items: flex-start; gap: 24px; }
+.audit-cover { display: block; width: 150px; max-height: 210px; object-fit: contain; border-radius: 9px; background: #0d1420; }
+.audit-cover-placeholder { padding: 10px; }
+.audit-item-meta { flex: 1; min-width: 0; }
+.audit-item-meta .details { max-width: 600px; }
+.audit-last-check { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); }
+.audit-last-check span { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1.2px; }
+.audit-last-check strong { font: 700 22px/1.3 "Space Grotesk",sans-serif; }
+.audit-record-form { margin: 0; }
+.audit-record-button { width: 100%; min-height: 58px; border-color: #23885a; background: #218653; color: #fff; font-size: 16px; font-weight: 800; box-shadow: 0 7px 22px #21865333; }
+.audit-record-button:hover { border-color: #3ab879; background: #2a9d67; color: #fff; }
+.audit-safety-note { margin: -10px 0 0; text-align: center; }
+.audit-history-panel { max-width: 900px; }
+@media (max-width: 560px) {
+  .audit-profile-item { flex-direction: column; }
+  .audit-cover { width: 120px; max-height: 170px; }
+  .audit-profile-heading { align-items: flex-start; }
+  .audit-profile-heading > a { white-space: nowrap; }
+  .audit-recent-list .entry-row { gap: 9px; padding: 12px; }
+  .audit-date { font-size: 10px; }
+}

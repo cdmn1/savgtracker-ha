@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Audits · SAVG Tracker{% endblock %}
+{% block section_name %}Audits{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">PHYSICAL COLLECTION UPKEEP</p>
+    <h1>Audit your collection.</h1>
+    <p class="muted">Quickly verify each physical copy by scanning its barcode.</p>
+  </div>
+  <a class="button audit-scan-button" href="collection/barcode-scan?mode=audit">▣ Barcode scan to audit</a>
+</section>
+
+<section class="stats-grid audit-stats" aria-label="Audit statistics">
+  <article class="stat-card">
+    <span>TOTAL PHYSICAL ITEMS</span>
+    <strong>{{ total_items }}</strong>
+    <small>Every separately owned copy</small>
+  </article>
+  <article class="stat-card">
+    <span>AUDITED TODAY</span>
+    <strong>{{ audited_today }}</strong>
+    <small>Copies recorded today</small>
+  </article>
+  <article class="stat-card">
+    <span>NEVER AUDITED</span>
+    <strong>{{ never_audited }}</strong>
+    <small>Copies with no audit record</small>
+  </article>
+  <article class="stat-card">
+    <span>OVER 6 MONTHS</span>
+    <strong>{{ overdue }}</strong>
+    <small>Last audit was more than six months ago</small>
+  </article>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div><p class="eyebrow">RECENT ACTIVITY</p><h2>Recently audited</h2></div>
+    <a href="collection?audit=never">View never-audited items →</a>
+  </div>
+  {% if recently_audited %}
+    <div class="entry-list audit-recent-list">
+      {% for entry in recently_audited %}
+        <a class="entry-row" href="audits/{{ entry.id }}">
+          <span class="entry-number">#{{ entry.entry_number }}</span>
+          <span class="entry-title">
+            <strong>{{ entry.display_name }}</strong>
+            <small>{{ entry.system.name if entry.system else "System not specified" }}{% if entry.region %} · {{ entry.region.name }}{% endif %}</small>
+          </span>
+          <span class="audit-date">{{ entry.last_audited_at.strftime("%Y-%m-%d") }}</span>
+          <span class="row-arrow">↗</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No audits recorded yet</h3>
+      <p>Start by scanning the barcode on one of your physical items.</p>
+      <a class="button audit-scan-button" href="collection/barcode-scan?mode=audit">▣ Barcode scan to audit</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

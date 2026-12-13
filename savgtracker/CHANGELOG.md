@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.43] - 2026-12-13
+
+### Added
+- Add a dedicated Audits section with collection audit statistics, recently audited physical copies, and a direct barcode-scan-to-audit action.
+- Add a simplified audit profile for a single barcode match, showing the individual copy, system/region, barcode, last audit date and a prominent “Record audit today” action.
+- Route unique barcode matches to the audit profile when scanning in audit mode; multiple matches retain a chooser linking to each copy's audit profile, while no matches retain the existing not-found screen.
+- Keep the audit action limited to recording today's audit date and an audit-history event. It does not modify condition, contents or personal item details.
+
+### Data and upgrade notes
+- Reuses the existing per-copy audit date and audit history. No database migration or collection reset; all collection data is preserved.
+
+
 ## [0.1.42] - 2026-12-13
 
 ### Fixed
