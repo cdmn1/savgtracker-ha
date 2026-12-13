@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.36] - 2026-12-13
+
+### Fixed
+- Route Collection-page native barcode requests through the top-level Home Assistant window's message handler, matching the proven scanner-page integration. The previous direct cross-frame function call could be rejected by Android's origin-aware Companion bridge because the request did not originate from the main WebView frame.
+- Preserve the browser/manual scanner page as a fallback if the native bridge reports that it cannot start.
+- Added regression coverage for the main-frame message path and fallback.
+
+### Data and upgrade notes
+- Barcode launch fix only. No database migration or collection reset; all existing collection data is preserved.
+
+
 ## [0.1.35] - 2026-12-13
 
 ### Fixed
