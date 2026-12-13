@@ -8,11 +8,20 @@
   window.__savgTrackerBarcodeBridgeReady = true;
 
   let requestingFrame = null;
+  let nextMessageId = 0;
+  const allocateMessageId = () => {
+    // Android deserializes external-bus message IDs as a signed 32-bit Int.
+    // A 13-digit timestamp causes the native app to reject the
+    // entire message before it can open the scanner or return a scan result.
+    nextMessageId = nextMessageId >= 2147483647 ? 1 : nextMessageId + 1;
+    return nextMessageId;
+  };
+
   const originalExternalBus = window.externalBus;
 
   const closeNativeScanner = () => {
     try {
-      const message = { id: Date.now(), type: "bar_code/close" };
+      const message = { id: allocateMessageId(), type: "bar_code/close" };
       if (window.externalAppV2?.postMessage) {
         window.externalAppV2.postMessage(JSON.stringify({ type: "externalBus", payload: message }));
       } else if (window.externalApp?.externalBus) {
@@ -39,9 +48,6 @@
             payload: message.payload || {}
           }, window.location.origin);
           requestingFrame = null;
-          // Home Assistant intentionally keeps its native scanner open after
-          // detection so callers can decide whether to continue scanning.
-          // SAVG Tracker handles one barcode per scan, so close it immediately.
           if (resultType === "bar_code/scan_result") closeNativeScanner();
         }
       } catch (_error) {
@@ -60,7 +66,7 @@
     requestingFrame = frame;
 
     const message = {
-      id: Date.now(),
+      id: allocateMessageId(),
       type: "bar_code/scan",
       payload: {
         title: "Scan game barcode",

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.39] - 2026-12-13
+
+### Fixed
+- Correct Android Companion barcode scanner launch and close messages to use signed 32-bit integer IDs. The previous `Date.now()` IDs exceeded Kotlin's `Int` range, causing Android to reject the incoming message before opening the scanner; the same invalid ID also affected scanner close.
+- Added a regression test ensuring both native barcode commands use bounded integer IDs and never use timestamp IDs.
+
+### Data and upgrade notes
+- Barcode bridge fix only. No database migration or collection reset; all collection data is preserved.
+
+
 ## [0.1.38] - 2026-12-13
 
 ### Fixed

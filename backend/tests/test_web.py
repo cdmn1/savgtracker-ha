@@ -819,7 +819,8 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "message?.command === \"bar_code/scan_result\"" in native_bridge.text
     assert "const resultType = message.command || messageType;" in native_bridge.text
     assert "closeNativeScanner" in native_bridge.text
-    assert 'const message = { id: Date.now(), type: "bar_code/close" };' in native_bridge.text
+    assert "id: allocateMessageId()" in native_bridge.text
+    assert "Date.now()" not in native_bridge.text
 
     results = client.get("/collection/barcode-search", params={"barcode": "012345678905"})
     assert results.status_code == 200
