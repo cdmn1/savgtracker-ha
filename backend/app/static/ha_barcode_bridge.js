@@ -11,7 +11,7 @@
   let nextMessageId = 0;
   const allocateMessageId = () => {
     // Android deserializes external-bus message IDs as a signed 32-bit Int.
-    // Date.now() is a 13-digit number and causes the native app to reject the
+    // A 13-digit timestamp causes the native app to reject the
     // entire message before it can open the scanner or return a scan result.
     nextMessageId = nextMessageId >= 2147483647 ? 1 : nextMessageId + 1;
     return nextMessageId;
