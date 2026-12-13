@@ -22,3 +22,16 @@ def test_collection_barcode_action_keeps_normal_navigation_to_auto_launch_scanne
     assert 'document.querySelector("[data-barcode-launch]")' not in app
     assert "startNativeScan();" in app
     assert 'has("barcode")) startNativeScan();' in app
+
+
+def test_parent_barcode_bridge_is_versioned_and_cache_busted() -> None:
+    root = Path(__file__).resolve().parents[1]
+    app = (root / "app" / "static" / "app.js").read_text(encoding="utf-8")
+    bridge = (root / "app" / "static" / "ha_barcode_bridge.js").read_text(encoding="utf-8")
+
+    assert 'const BARCODE_BRIDGE_VERSION = "0.1.40"' in app
+    assert 'bridgeUrl.searchParams.set("v", BARCODE_BRIDGE_VERSION)' in app
+    assert "window.parent.__savgTrackerBarcodeBridgeVersion !== BARCODE_BRIDGE_VERSION" in app
+    assert 'const BRIDGE_VERSION = "0.1.40"' in bridge
+    assert "window.__savgTrackerBarcodeBridgeVersion = BRIDGE_VERSION" in bridge
+    assert "window.removeEventListener(\"message\", previous.messageHandler)" in bridge
