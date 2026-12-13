@@ -1001,7 +1001,8 @@ def test_taxonomy_manager_explains_each_category(client) -> None:
 
 
 def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
-    from datetime import timedelta
+    from datetime import date, timedelta
+    from decimal import Decimal
 
     from app.web import local_today
 
@@ -1118,17 +1119,41 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
     assert current_game.json()["purchase_price"] == "12.50"
     assert previous_game.json()["purchase_price"] == "7.50"
     assert "Your collection, in numbers." in stats.text
-    software_position = stats.text.index("SOFTWARE ONLY")
-    average_position = stats.text.index("AVERAGE SPENT")
-    assert "SOFTWARE ONLY · 2 GAMES" in stats.text, stats.text[
-        software_position - 100:software_position + 120
+    all_entries = client.get("/api/collection").json()
+    types = client.get("/api/taxonomy/types").json()
+    software_root = next(
+        item for item in types
+        if item["code"] == "SOFTWARE" and item["parent_id"] is None
+    )
+    software_ids = {software_root["id"]} | {
+        item["id"] for item in types if item["parent_id"] == software_root["id"]
+    }
+    games = [item for item in all_entries if item["item_type_id"] in software_ids]
+    priced_games = [
+        Decimal(str(item["purchase_price"]))
+        for item in games if item["purchase_price"] is not None
     ]
-    assert "2 GAMES WITH A RECORDED PRICE" in stats.text, stats.text[
-        average_position - 100:average_position + 220
-    ]
-    assert "€10.00" in stats.text
-    assert "€12.50" in stats.text
-    assert "€7.50" in stats.text
+    expected_average = sum(priced_games, Decimal("0.00")) / len(priced_games)
+    assert f"SOFTWARE ONLY · {len(games)} GAMES" in stats.text
+    assert f"€{expected_average:.2f}" in stats.text
+    month_start = today.replace(day=1)
+    previous_month_start = (month_start - timedelta(days=1)).replace(day=1)
+
+    def spend_between(start, end):
+        return sum(
+            (
+                Decimal(str(item["purchase_price"]))
+                for item in games
+                if item["purchase_price"] is not None
+                and item["purchase_date"] is not None
+                and start <= date.fromisoformat(item["purchase_date"]) < end
+            ),
+            Decimal("0.00"),
+        )
+
+    assert f"€{spend_between(month_start, today + timedelta(days=1)):.2f}" in stats.text
+    assert f"€{spend_between(previous_month_start, month_start):.2f}" in stats.text
+
     assert "CI Stats System" in stats.text
     assert "CI Stats Region" in stats.text
     assert "Games" in stats.text
