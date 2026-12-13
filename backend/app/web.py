@@ -247,7 +247,9 @@ async def home(
 ):
     total = await session.scalar(select(func.count()).select_from(CollectionEntry)) or 0
     recent = list((await session.scalars(
-        select(CollectionEntry).order_by(CollectionEntry.created_at.desc(), CollectionEntry.id.desc()).limit(6)
+        select(CollectionEntry)
+        .order_by(CollectionEntry.created_at.desc(), CollectionEntry.id.desc())
+        .limit(6)
     )).all())
 
     contents_yes = await session.scalar(
