@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.41] - 2026-12-13
+
+### Changed
+- When a barcode search returns exactly one physical collection match, automatically open that item's record. Multiple matches continue to show the existing chooser, and no matches continue to show the existing not-found/add-item screen.
+- Apply the same single-match behaviour to native scanner, browser camera and manual barcode searches.
+
+### Data and upgrade notes
+- Barcode navigation improvement only. No database migration or collection reset; all collection data is preserved.
+
+
 ## [0.1.40] - 2026-12-13
 
 ### Fixed
