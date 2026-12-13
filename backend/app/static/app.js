@@ -59,6 +59,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const showResults = (payload) => {
+    // A unique barcode match identifies one physical collection record, so
+    // take the user straight to its details. Keep the chooser for duplicates.
+    if (payload.matches.length === 1) {
+      window.location.assign(new URL(
+        "collection/" + encodeURIComponent(payload.matches[0].id),
+        document.baseURI
+      ).href);
+      return;
+    }
     results.replaceChildren();
     const heading = document.createElement("h2");
     heading.textContent = "Barcode results";
