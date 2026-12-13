@@ -1005,8 +1005,14 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
     from app.web import local_today
 
     taxonomy = client.get("/api/taxonomy/types").json()
-    software = next(item for item in taxonomy if item["code"] == "SOFTWARE" and item["parent_id"] is None)
-    hardware = next(item for item in taxonomy if item["code"] == "HARDWARE" and item["parent_id"] is None)
+    software = next(
+        item for item in taxonomy
+        if item["code"] == "SOFTWARE" and item["parent_id"] is None
+    )
+    hardware = next(
+        item for item in taxonomy
+        if item["code"] == "HARDWARE" and item["parent_id"] is None
+    )
     today = local_today()
     previous_month = today.replace(day=1) - timedelta(days=1)
 

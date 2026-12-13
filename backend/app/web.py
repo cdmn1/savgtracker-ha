@@ -1,4 +1,5 @@
 import uuid
+from collections import defaultdict
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -461,7 +462,10 @@ async def statistics_dashboard(
 
     system_rows = [
         {"system_name": name, "games": count}
-        for name, count in sorted(system_counts.items(), key=lambda item: (-item[1], item[0].casefold()))
+        for name, count in sorted(
+            system_counts.items(),
+            key=lambda item: (-item[1], item[0].casefold()),
+        )
     ]
     system_region_rows = [
         {"system_name": system, "region_name": region, "games": count}
@@ -799,7 +803,9 @@ async def collection_create(
             description=optional_text(form.get("description")),
             condition_notes=optional_text(form.get("condition_notes")),
             purchase_price=optional_decimal(form.get("purchase_price")),
-            purchase_currency="EUR" if optional_decimal(form.get("purchase_price")) is not None else None,
+            purchase_currency=(
+                "EUR" if optional_decimal(form.get("purchase_price")) is not None else None
+            ),
             purchase_date=(
                 date.fromisoformat(purchase_date_text) if purchase_date_text else None
             ),
