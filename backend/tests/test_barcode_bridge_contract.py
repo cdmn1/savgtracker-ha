@@ -35,3 +35,17 @@ def test_parent_barcode_bridge_is_versioned_and_cache_busted() -> None:
     assert 'const BRIDGE_VERSION = "0.1.40"' in bridge
     assert "window.__savgTrackerBarcodeBridgeVersion = BRIDGE_VERSION" in bridge
     assert "window.removeEventListener(\"message\", previous.messageHandler)" in bridge
+
+
+def test_single_barcode_match_opens_item_directly_but_duplicates_keep_chooser() -> None:
+    app = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "static"
+        / "app.js"
+    ).read_text(encoding="utf-8")
+    assert "if (payload.matches.length === 1)" in app
+    assert 'window.location.assign(new URL(' in app
+    assert 'payload.matches[0].id' in app
+    assert 'payload.matches.length + " matching physical item(s). Choose the exact copy or variant:"' in app
+    assert "No item in your collection has this barcode." in app
