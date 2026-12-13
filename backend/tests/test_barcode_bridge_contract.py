@@ -29,7 +29,10 @@ def test_collection_barcode_action_uses_top_level_message_bridge() -> None:
     assert "let bridgeReady = false;" in app
     assert "setLaunchEnabled(false)" not in app
     assert "launchLink.style.pointerEvents = enabled ? \"\" : \"none\"" not in app
-    assert 'window.parent.postMessage(\n        { type: "savgtracker-native-barcode-request" }' in app
+    assert (
+        'window.parent.postMessage(\n'
+        '        { type: "savgtracker-native-barcode-request" }' in app
+    )
     assert 'window.addEventListener("message"' in bridge
     assert 'event.data?.type !== "savgtracker-native-barcode-request"' in bridge
     assert "startBarcodeScan(event.source);" in bridge
