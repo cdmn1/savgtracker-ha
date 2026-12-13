@@ -769,7 +769,9 @@ def test_collection_scan_button_launches_native_scanner_without_intermediate_pag
     assert "data-barcode-launch>Scan barcode</a>" in page.text
 
     script = client.get("/static/app.js").text
-    assert "window.parent.__savgTrackerStartBarcodeScan(window)" in script
+    assert "window.parent.postMessage(" in script
+    assert "savgtracker-native-barcode-request" in script
+    assert "window.parent.__savgTrackerStartBarcodeScan(window)" not in script
     assert "Preparing the Home Assistant scanner" in script
     assert "Scanner ready. Tap Scan barcode to open the camera." in script
     assert "if (!bridgeReady) {" in script

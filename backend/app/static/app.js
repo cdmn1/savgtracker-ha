@@ -84,13 +84,16 @@ document.addEventListener("DOMContentLoaded", () => {
         setStatus("The native scanner is unavailable. Opening the scanner page instead.");
         return;
       }
-      const started = window.parent.__savgTrackerStartBarcodeScan(window);
-      if (!started) {
-        setStatus("The native scanner could not be started. Opening the scanner page instead.");
-        return;
-      }
+      // Ask the top-level Home Assistant frame to start scanning. Its
+      // message handler runs in the main WebView frame, which is required by
+      // Android's origin-aware externalAppV2 bridge. Calling a parent function
+      // directly from this Ingress iframe can be rejected by that bridge.
       event.preventDefault();
-      setStatus("Scanner opened. Point your camera at the barcode.");
+      setStatus("Opening the Home Assistant barcode scanner…");
+      window.parent.postMessage(
+        { type: "savgtracker-native-barcode-request" },
+        window.location.origin
+      );
     } catch (_error) {
       setStatus("The native scanner could not be started. Opening the scanner page instead.");
     }
@@ -108,7 +111,12 @@ document.addEventListener("DOMContentLoaded", () => {
       } else setStatus("Unsupported barcode. Please try again.");
     } else if (event.data.command === "bar_code/aborted") {
       setStatus("Barcode scan cancelled. Tap Scan barcode to try again.");
-    } else if (event.data.message) setStatus(event.data.message);
+    } else if (event.data.message) {
+      // If the Companion bridge is absent, continue to the browser/manual
+      // scanner page rather than trapping the user on the collection page.
+      setStatus(event.data.message + " Opening the scanner page instead.");
+      window.location.assign(launchLink.href);
+    }
   });
 });
 
