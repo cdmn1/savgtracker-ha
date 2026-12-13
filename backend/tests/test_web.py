@@ -770,7 +770,9 @@ def test_collection_scan_button_launches_native_scanner_without_intermediate_pag
 
     script = client.get("/static/app.js").text
     assert "window.parent.__savgTrackerStartBarcodeScan(window)" in script
-    assert "Do not prevent the anchor" in script
+    assert "Preparing the Home Assistant scanner" in script
+    assert "Scanner ready. Tap Scan barcode to open the camera." in script
+    assert "if (!bridgeReady) {" in script
     assert "window.location.assign(target.href)" in script
 
 
