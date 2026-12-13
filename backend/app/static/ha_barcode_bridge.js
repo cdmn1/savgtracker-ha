@@ -12,8 +12,6 @@
 
   const closeNativeScanner = () => {
     try {
-      // External-bus messages require an id as well as a type. Without it,
-      // the Android Companion app ignores the close request.
       const message = { id: Date.now(), type: "bar_code/close" };
       if (window.externalAppV2?.postMessage) {
         window.externalAppV2.postMessage(JSON.stringify({ type: "externalBus", payload: message }));
@@ -25,18 +23,6 @@
     }
   };
 
-  const startBarcodeScan = (frame) => {
-    if (!frame || typeof frame.postMessage !== "function") return false;
-    requestingFrame = frame;
-    const message = { id: Date.now(), type: "bar_code/scan", payload: { title: "Scan game barcode", description: "Point your phone at the EAN or UPC barcode on the game.", alternative_option_label: "Cancel" } };
-    try {
-      if (window.externalAppV2?.postMessage) window.externalAppV2.postMessage(JSON.stringify({ type: "externalBus", payload: message }));
-      else if (window.externalApp?.externalBus) window.externalApp.externalBus(JSON.stringify(message));
-      else { frame.postMessage({ type: "savgtracker-native-barcode-result", command: "unavailable", message: "This Home Assistant Companion app does not expose a native barcode scanner." }, window.location.origin); requestingFrame = null; return false; }
-      return true;
-    } catch (_error) { frame.postMessage({ type: "savgtracker-native-barcode-result", command: "unavailable", message: "Home Assistant could not start its native barcode scanner." }, window.location.origin); requestingFrame = null; return false; }
-  };
-  window.__savgTrackerStartBarcodeScan = startBarcodeScan;
   if (typeof originalExternalBus === "function") {
     window.externalBus = function (rawMessage) {
       let message = rawMessage;
@@ -46,8 +32,6 @@
         if ((messageType === "bar_code/scan_result" || messageType === "bar_code/aborted" ||
              message?.command === "bar_code/scan_result" || message?.command === "bar_code/aborted") &&
             requestingFrame) {
-          // Android Companion sends `{ type: "command", command: "bar_code/scan_result" }`.
-          // Prefer the command field; `type` is only the envelope discriminator.
           const resultType = message.command || messageType;
           requestingFrame.postMessage({
             type: "savgtracker-native-barcode-result",
@@ -71,6 +55,40 @@
     if (event.origin !== window.location.origin ||
         event.data?.type !== "savgtracker-native-barcode-request") return;
 
-    startBarcodeScan(event.source);
+    const frame = event.source;
+    if (!frame || typeof frame.postMessage !== "function") return;
+    requestingFrame = frame;
+
+    const message = {
+      id: Date.now(),
+      type: "bar_code/scan",
+      payload: {
+        title: "Scan game barcode",
+        description: "Point your phone at the EAN or UPC barcode on the game.",
+        alternative_option_label: "Cancel"
+      }
+    };
+
+    try {
+      if (window.externalAppV2?.postMessage) {
+        window.externalAppV2.postMessage(JSON.stringify({ type: "externalBus", payload: message }));
+      } else if (window.externalApp?.externalBus) {
+        window.externalApp.externalBus(JSON.stringify(message));
+      } else {
+        requestingFrame.postMessage({
+          type: "savgtracker-native-barcode-result",
+          command: "unavailable",
+          message: "This Home Assistant Companion app does not expose a native barcode scanner."
+        }, window.location.origin);
+        requestingFrame = null;
+      }
+    } catch (_error) {
+      requestingFrame.postMessage({
+        type: "savgtracker-native-barcode-result",
+        command: "unavailable",
+        message: "Home Assistant could not start its native barcode scanner."
+      }, window.location.origin);
+      requestingFrame = null;
+    }
   });
 })();

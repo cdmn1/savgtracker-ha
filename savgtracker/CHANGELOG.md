@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.38] - 2026-12-13
+
+### Fixed
+- Restore the exact top-level Home Assistant message-event launch path used by the scanner integration that was confirmed working in 0.1.28. Remove the later cross-frame launch-helper refactor and invoke the Companion external-bus API directly inside the original parent-window message handler.
+- Retain the confirmed Android result-envelope parsing fix and the required identifier on the scanner-close command.
+- Strengthen regression checks to ensure the original main-frame event-handler launch path is retained.
+
+### Data and upgrade notes
+- Barcode bridge recovery only. No database migration or collection reset; all collection data is preserved.
+
+
 ## [0.1.37] - 2026-12-13
 
 ### Fixed
