@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.44] - 2026-12-13
+
+### Added
+- Add a dedicated Stats section with EUR acquisition spending and game acquisition totals for the current/previous month and year, plus average recorded spend per game.
+- Add software-only game totals by system and by system/region, excluding all hardware and peripherals.
+- Add system-grouped game completeness reports for complete copies and explicit missing Manual, Media and Box statuses, with unassessed entries separated.
+- Add physical-collection audit statistics for never audited, audited within five years, and overdue by more than five years.
+- Add PriceCharting tracking totals for Yes, No and N/A.
+- Extend the simplified barcode audit profile to show the condition, applicable physical contents, condition notes, vendor comments and item comments when present.
+- Move the spreadsheet migration action from collection/import entry points into the Backups section.
+
+### Changed
+- Treat all recorded purchase prices as EUR. Remove the currency input from add/edit forms, show prices with the EUR symbol, and apply EUR to new form, API and spreadsheet-import records. Existing collection values and database structure are preserved.
+
+### Statistics definitions
+- Acquisition and spending periods use the recorded purchase date. Average spend uses software entries with a recorded purchase price.
+- System, region and completeness reports count software copies only. Audit and PriceCharting totals cover all physical collection items.
+- “Audited within five years” includes the five-year cutoff date; older records are overdue.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection entries, audit history, artwork, backups and taxonomy are preserved.
+
+
 ## [0.1.43] - 2026-12-13
 
 ### Added

@@ -40,7 +40,7 @@
       <dt>Publisher</dt><dd>{{ entry.publisher or "—" }}</dd>
       <dt>Genre</dt><dd>{{ entry.genre or "—" }}</dd>
       <dt>Media</dt><dd>{{ entry.media_formats|map(attribute="name")|join(", ") or "—" }}</dd>
-      <dt>Price paid</dt><dd>{% if entry.purchase_price is not none %}{{ entry.purchase_price }} {{ entry.purchase_currency or "" }}{% else %}—{% endif %}</dd>
+      <dt>Price paid</dt><dd>{% if entry.purchase_price is not none %}€{{ "%.2f"|format(entry.purchase_price) }}{% else %}—{% endif %}</dd>
       <dt>Purchase date</dt><dd>{{ entry.purchase_date.strftime("%Y-%m-%d") if entry.purchase_date else "—" }}</dd>
       <dt>Vendor</dt><dd>{{ entry.vendor or "—" }}</dd>
       <dt>Last audited</dt><dd>{{ entry.last_audited_at.strftime("%Y-%m-%d") if entry.last_audited_at else "Never" }}</dd>
@@ -163,7 +163,6 @@
     <h3>Acquisition</h3>
     <div class="form-grid">
       <label>Price paid<input type="number" name="purchase_price" min="0" step="0.01" value="{{ entry.purchase_price or '' }}"></label>
-      <label>Currency<input name="purchase_currency" maxlength="3" value="{{ entry.purchase_currency or 'EUR' }}"></label>
       <label>Date purchased<input type="date" name="purchase_date" value="{{ entry.purchase_date or '' }}"></label>
       <label>Vendor<input name="vendor" value="{{ entry.vendor or '' }}"></label>
       <label class="wide">Vendor comments<textarea name="vendor_comments" rows="2">{{ entry.vendor_comments or '' }}</textarea></label>

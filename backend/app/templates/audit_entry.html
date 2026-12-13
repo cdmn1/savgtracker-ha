@@ -43,6 +43,33 @@
   <p class="hint audit-safety-note">This records the audit date only. It does not change the item's condition, contents or personal details.</p>
 </section>
 
+
+{% if entry.condition or entry.condition_notes or entry.vendor_comments or entry.comments or visible_contents %}
+<section class="panel section audit-contents-panel">
+  <h2>Condition and physical contents</h2>
+  {% if entry.condition %}
+    <div class="audit-condition"><span>Condition</span><strong>{{ entry.condition }}</strong></div>
+  {% endif %}
+  {% if visible_contents %}
+    {% set content_labels = {"box": "Box", "manual": "Manual", "manual_pt": "Manual PT", "obi": "OBI", "media": "Media", "sleeve": "Sleeve", "registration_card": "Registration Card", "flyer_catalog": "Flyer/Catalog"} %}
+    <dl class="contents-list">
+      {% for content in visible_contents %}
+        <div>
+          <dt>{{ content_labels.get(content.component_key, content.component_key) }}</dt>
+          <dd><span class="status status-{{ content.status.value }}">{{ content.status.value|upper }}</span></dd>
+          {% if content.status.value == "yes" and content.description %}
+            <p class="content-description">{{ content.description }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </dl>
+  {% endif %}
+  {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
+  {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
+  {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
+</section>
+{% endif %}
+
 <section class="panel section audit-history-panel">
   <h2>Audit history</h2>
   {% if entry.audits %}

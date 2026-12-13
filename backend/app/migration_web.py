@@ -289,9 +289,6 @@ async def spreadsheet_migration_confirm(
         ))
         await session.execute(text("DELETE FROM collection_entries"))
 
-        default_currency = await session.scalar(text(
-            "SELECT value #>> '{}' FROM app_settings WHERE key = 'default_currency'"
-        )) or "EUR"
         entries: list[CollectionEntry] = []
         content_batches: dict[str, list[dict[str, Any]]] = {
             key: [] for key in (
@@ -331,7 +328,7 @@ async def spreadsheet_migration_confirm(
                 genre=row.get("normalized_genre"),
                 condition=condition,
                 purchase_price=price,
-                purchase_currency=default_currency if price else None,
+                purchase_currency="EUR" if price else None,
                 purchase_date=(
                     date.fromisoformat(row["normalized_purchase_date"])
                     if row.get("normalized_purchase_date") else None

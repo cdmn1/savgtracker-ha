@@ -245,3 +245,35 @@ label.wide { grid-column: 1/-1; }
   .audit-recent-list .entry-row { gap: 9px; padding: 12px; }
   .audit-date { font-size: 10px; }
 }
+
+
+/* Statistics dashboard */
+.stats-section { margin-top: 34px; }
+.stats-section > .section-heading { margin-bottom: 14px; }
+.stats-section .table-wrap { margin-top: 12px; }
+.stats-note { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+.stats-period-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
+.stats-period-card { display: grid; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.stats-period-card > span { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1px; }
+.stats-period-card > strong { font: 700 24px/1.2 "Space Grotesk",sans-serif; font-variant-numeric: tabular-nums; }
+.stats-period-card > small { color: var(--muted); font-size: 11px; }
+.stats-average { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 18px 20px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.stats-average span { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .8px; }
+.stats-average strong { font: 700 25px "Space Grotesk",sans-serif; font-variant-numeric: tabular-nums; }
+.stats-table td.numeric, .stats-table th.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+.stats-status-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.stats-status-card { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.stats-status-card span { display: block; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1px; }
+.stats-status-card strong { display: block; margin-top: 7px; font: 700 27px "Space Grotesk",sans-serif; font-variant-numeric: tabular-nums; }
+.audit-condition { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.audit-condition span { color: var(--muted); font-size: 12px; }
+.audit-condition strong { font-size: 13px; }
+.audit-contents-panel { max-width: 900px; }
+.audit-contents-panel h3 { margin-top: 18px; }
+.spreadsheet-tools { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.spreadsheet-tools p { max-width: 760px; margin: 0; color: var(--muted); }
+@media (max-width: 900px) { .stats-period-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) {
+  .stats-period-grid, .stats-status-grid { grid-template-columns: 1fr; }
+  .stats-average, .spreadsheet-tools { align-items: flex-start; flex-direction: column; }
+}

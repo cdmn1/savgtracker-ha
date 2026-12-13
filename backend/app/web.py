@@ -1,6 +1,6 @@
 import uuid
 from calendar import monthrange
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -351,6 +351,170 @@ async def home(
 
 
 
+
+
+@router.get("/stats")
+async def statistics_dashboard(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    today = local_today()
+    all_entries = list((await session.scalars(
+        select(CollectionEntry).options(
+            selectinload(CollectionEntry.item_type),
+            selectinload(CollectionEntry.system),
+            selectinload(CollectionEntry.region),
+            selectinload(CollectionEntry.contents),
+        )
+    )).all())
+    item_types = list((await session.scalars(select(ItemType))).all())
+    type_by_id = {item.id: item for item in item_types}
+    systems = list((await session.scalars(select(System))).all())
+    system_by_id = {item.id: item for item in systems}
+    regions = list((await session.scalars(select(Region))).all())
+    region_by_id = {item.id: item for item in regions}
+
+    def root_type_code(item_type_id: uuid.UUID) -> str | None:
+        current = type_by_id.get(item_type_id)
+        visited: set[uuid.UUID] = set()
+        while current and current.parent_id and current.id not in visited:
+            visited.add(current.id)
+            current = type_by_id.get(current.parent_id)
+        return current.code if current else None
+
+    def root_system_name(system_id: uuid.UUID | None) -> str:
+        current = system_by_id.get(system_id) if system_id else None
+        visited: set[uuid.UUID] = set()
+        while current and current.parent_id and current.id not in visited:
+            visited.add(current.id)
+            current = system_by_id.get(current.parent_id)
+        return current.name if current else "Unassigned"
+
+    games = [
+        entry for entry in all_entries
+        if root_type_code(entry.item_type_id) == "SOFTWARE"
+    ]
+
+    month_start = today.replace(day=1)
+    previous_month_start = months_ago(month_start, 1)
+    year_start = date(today.year, 1, 1)
+    previous_year_start = date(today.year - 1, 1, 1)
+    period_ranges = [
+        ("Current month", month_start, today + timedelta(days=1)),
+        ("Previous month", previous_month_start, month_start),
+        ("Current year", year_start, today + timedelta(days=1)),
+        ("Previous year", previous_year_start, year_start),
+    ]
+    period_rows = []
+    for label, start, end in period_ranges:
+        selected = [
+            entry for entry in games
+            if entry.purchase_date is not None
+            and start <= entry.purchase_date < end
+        ]
+        spent = sum(
+            (entry.purchase_price for entry in selected if entry.purchase_price is not None),
+            Decimal("0.00"),
+        )
+        period_rows.append({"label": label, "spent": spent, "acquired": len(selected)})
+
+    priced_games = [entry for entry in games if entry.purchase_price is not None]
+    average_spent = (
+        sum((entry.purchase_price for entry in priced_games), Decimal("0.00"))
+        / len(priced_games)
+        if priced_games else None
+    )
+
+    system_counts: dict[str, int] = defaultdict(int)
+    system_region_counts: dict[tuple[str, str], int] = defaultdict(int)
+    completeness: dict[str, dict[str, int]] = defaultdict(
+        lambda: {
+            "games": 0, "complete": 0, "missing_manual": 0,
+            "missing_media": 0, "missing_box": 0, "not_assessed": 0,
+        }
+    )
+    for entry in games:
+        system_name = root_system_name(entry.system_id)
+        system_region_id = (
+            entry.region_id
+            if entry.region_id is not None
+            else (entry.system.region_id if entry.system else None)
+        )
+        system_region = region_by_id.get(system_region_id) if system_region_id else None
+        region_name = system_region.name if system_region else "Unspecified"
+        system_counts[system_name] += 1
+        system_region_counts[(system_name, region_name)] += 1
+        row = completeness[system_name]
+        row["games"] += 1
+        statuses = {
+            content.component_key: content.status.value
+            for content in entry.contents
+        }
+        for key in ("manual", "media", "box"):
+            if statuses.get(key, "na") == "no":
+                row[f"missing_{key}"] += 1
+        required = [statuses.get(key, "na") for key in ("manual", "media", "box")]
+        if all(status in {"yes", "na"} for status in required) and "yes" in required:
+            row["complete"] += 1
+        elif not any(status == "no" for status in required):
+            row["not_assessed"] += 1
+
+    system_rows = [
+        {"system_name": name, "games": count}
+        for name, count in sorted(system_counts.items(), key=lambda item: (-item[1], item[0].casefold()))
+    ]
+    system_region_rows = [
+        {"system_name": system, "region_name": region, "games": count}
+        for (system, region), count in sorted(
+            system_region_counts.items(),
+            key=lambda item: (-item[1], item[0][0].casefold(), item[0][1].casefold()),
+        )
+    ]
+    completeness_rows = [
+        {"system_name": name, **values}
+        for name, values in sorted(
+            completeness.items(),
+            key=lambda item: (-item[1]["games"], item[0].casefold()),
+        )
+    ]
+
+    audit_cutoff = months_ago(today, 60)
+    audit_never = sum(entry.last_audited_at is None for entry in all_entries)
+    audit_recent = sum(
+        entry.last_audited_at is not None and entry.last_audited_at >= audit_cutoff
+        for entry in all_entries
+    )
+    audit_overdue = sum(
+        entry.last_audited_at is not None and entry.last_audited_at < audit_cutoff
+        for entry in all_entries
+    )
+    pricecharting_counts = {
+        status.value: sum(entry.pricecharting_status == status for entry in all_entries)
+        for status in TrackerStatus
+    }
+
+    return templates.TemplateResponse(
+        request=request,
+        name="stats.html",
+        context={
+            "average_spent": average_spent,
+            "priced_game_count": len(priced_games),
+            "period_rows": period_rows,
+            "game_count": len(games),
+            "system_rows": system_rows,
+            "system_region_rows": system_region_rows,
+            "completeness_rows": completeness_rows,
+            "audit_never": audit_never,
+            "audit_recent": audit_recent,
+            "audit_overdue": audit_overdue,
+            "pricecharting_yes": pricecharting_counts["yes"],
+            "pricecharting_no": pricecharting_counts["no"],
+            "pricecharting_na": pricecharting_counts["na"],
+            "physical_item_count": len(all_entries),
+        },
+    )
+
+
 @router.get("/audits")
 async def audit_dashboard(
     request: Request,
@@ -410,6 +574,7 @@ async def audit_entry_profile(
             selectinload(CollectionEntry.system),
             selectinload(CollectionEntry.region),
             selectinload(CollectionEntry.audits),
+            selectinload(CollectionEntry.contents),
         )
         .where(CollectionEntry.id == entry_id)
     )
@@ -428,7 +593,14 @@ async def audit_entry_profile(
     return templates.TemplateResponse(
         request=request,
         name="audit_entry.html",
-        context={"entry": entry, "source_asset": source_asset},
+        context={
+            "entry": entry,
+            "source_asset": source_asset,
+            "visible_contents": [
+                content for content in entry.contents
+                if content.status != ContentStatus.NA
+            ],
+        },
     )
 
 
@@ -627,7 +799,7 @@ async def collection_create(
             description=optional_text(form.get("description")),
             condition_notes=optional_text(form.get("condition_notes")),
             purchase_price=optional_decimal(form.get("purchase_price")),
-            purchase_currency=(optional_text(form.get("purchase_currency")) or "").upper() or None,
+            purchase_currency="EUR" if optional_decimal(form.get("purchase_price")) is not None else None,
             purchase_date=(
                 date.fromisoformat(purchase_date_text) if purchase_date_text else None
             ),
@@ -1136,7 +1308,7 @@ async def collection_update_details(
     entry.description = optional_text(form.get("description"))
     entry.condition_notes = optional_text(form.get("condition_notes"))
     entry.purchase_price = optional_decimal(form.get("purchase_price"))
-    entry.purchase_currency = (optional_text(form.get("purchase_currency")) or "").upper() or None
+    entry.purchase_currency = "EUR" if entry.purchase_price is not None else None
     purchase_date_text = optional_text(form.get("purchase_date"))
     entry.purchase_date = date.fromisoformat(purchase_date_text) if purchase_date_text else None
     entry.vendor = optional_text(form.get("vendor"))

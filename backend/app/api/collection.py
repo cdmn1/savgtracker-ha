@@ -104,7 +104,8 @@ async def create_collection_entry(
     payload: CollectionEntryCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
 ):
-    values = payload.model_dump(exclude={"media_format_ids"})
+    values = payload.model_dump(exclude={"media_format_ids", "purchase_currency"})
+    values["purchase_currency"] = "EUR" if values.get("purchase_price") is not None else None
     record = CollectionEntry(**values)
     try:
         record.entry_number = await reserve_entry_number(session, payload.entry_number)
@@ -134,7 +135,12 @@ async def update_collection_entry(
     if record is None:
         raise HTTPException(status_code=404, detail="Collection entry not found")
 
-    values = payload.model_dump(exclude_unset=True, exclude={"media_format_ids", "entry_number"})
+    values = payload.model_dump(
+        exclude_unset=True,
+        exclude={"media_format_ids", "entry_number", "purchase_currency"},
+    )
+    if "purchase_price" in values:
+        values["purchase_currency"] = "EUR" if values["purchase_price"] is not None else None
     if "entry_number" in payload.model_fields_set:
         try:
             record.entry_number = await reserve_entry_number(

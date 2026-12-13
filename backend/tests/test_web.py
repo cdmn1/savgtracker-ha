@@ -997,3 +997,176 @@ def test_taxonomy_manager_explains_each_category(client) -> None:
     ):
         assert description in page.text
 
+
+
+def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
+    from datetime import timedelta
+
+    from app.web import local_today
+
+    taxonomy = client.get("/api/taxonomy/types").json()
+    software = next(item for item in taxonomy if item["code"] == "SOFTWARE" and item["parent_id"] is None)
+    hardware = next(item for item in taxonomy if item["code"] == "HARDWARE" and item["parent_id"] is None)
+    today = local_today()
+    previous_month = today.replace(day=1) - timedelta(days=1)
+
+    region_created = client.post(
+        "/taxonomy/regions",
+        data={"code": "CI-STATS", "name": "CI Stats Region"},
+        follow_redirects=False,
+    )
+    assert region_created.status_code == 303
+    region = next(
+        item for item in client.get("/api/taxonomy/regions", params={"active_only": "false"}).json()
+        if item["code"] == "CI-STATS"
+    )
+    system_created = client.post(
+        "/taxonomy/systems",
+        data={
+            "code": "CI-STATS-SYSTEM",
+            "name": "CI Stats System",
+            "region_id": region["id"],
+        },
+        follow_redirects=False,
+    )
+    assert system_created.status_code == 303
+    system = next(
+        item for item in client.get("/api/taxonomy/systems", params={"active_only": "false"}).json()
+        if item["code"] == "CI-STATS-SYSTEM"
+    )
+
+    current_game = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Current Month Stats Game",
+            "item_type_id": software["id"],
+            "system_id": system["id"],
+            "region_id": region["id"],
+            "purchase_date": today.isoformat(),
+            "purchase_price": "12.50",
+            "pricecharting_status": "yes",
+            "last_audited_at": today.isoformat(),
+        },
+    )
+    assert current_game.status_code == 201
+    current_id = current_game.json()["id"]
+    complete = client.patch(
+        f"/api/collection/{current_id}/contents",
+        json=[
+            {"component_key": "box", "status": "yes"},
+            {"component_key": "manual", "status": "yes"},
+            {"component_key": "media", "status": "yes"},
+        ],
+    )
+    assert complete.status_code == 200
+
+    previous_game = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Previous Month Stats Game",
+            "item_type_id": software["id"],
+            "system_id": system["id"],
+            "purchase_date": previous_month.isoformat(),
+            "purchase_price": "7.50",
+            "pricecharting_status": "no",
+        },
+    )
+    assert previous_game.status_code == 201
+    previous_id = previous_game.json()["id"]
+    incomplete = client.patch(
+        f"/api/collection/{previous_id}/contents",
+        json=[
+            {"component_key": "box", "status": "no"},
+            {"component_key": "manual", "status": "no"},
+            {"component_key": "media", "status": "yes"},
+        ],
+    )
+    assert incomplete.status_code == 200
+
+    hardware_recent = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Hardware Must Not Count As Game",
+            "item_type_id": hardware["id"],
+            "system_id": system["id"],
+            "region_id": region["id"],
+            "purchase_date": today.isoformat(),
+            "purchase_price": "100.00",
+            "last_audited_at": (today - timedelta(days=365 * 6)).isoformat(),
+        },
+    )
+    assert hardware_recent.status_code == 201
+    hardware_never = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Untracked Hardware",
+            "item_type_id": hardware["id"],
+            "purchase_date": today.isoformat(),
+        },
+    )
+    assert hardware_never.status_code == 201
+
+    stats = client.get("/stats")
+    assert stats.status_code == 200
+    assert "Your collection, in numbers." in stats.text
+    assert "€10.00" in stats.text
+    assert "€12.50" in stats.text
+    assert "€7.50" in stats.text
+    assert "CI Stats System" in stats.text
+    assert "CI Stats Region" in stats.text
+    assert "Games" in stats.text
+    assert "Complete" in stats.text
+    assert "Missing manual" in stats.text
+    assert "Missing media" in stats.text
+    assert "Missing box" in stats.text
+    assert "NEVER AUDITED" in stats.text
+    assert "AUDITED WITHIN 5 YEARS" in stats.text
+    assert "OVERDUE · OVER 5 YEARS" in stats.text
+    assert "TRACKED · YES" in stats.text
+    assert "NOT TRACKED · NO" in stats.text
+    assert "NOT APPLICABLE · N/A" in stats.text
+    assert "Hardware Must Not Count As Game" not in stats.text
+    assert "€100.00" not in stats.text
+    assert "name=\"purchase_currency\"" not in client.get("/collection/new").text
+    assert "name=\"purchase_currency\"" not in client.get(f"/collection/{current_id}").text
+
+
+def test_audit_quick_profile_shows_existing_condition_contents_and_comments(client) -> None:
+    software = next(
+        item for item in client.get("/api/taxonomy/types").json()
+        if item["code"] == "SOFTWARE" and item["parent_id"] is None
+    )
+    created = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Audit Profile With Notes",
+            "item_type_id": software["id"],
+            "condition": "Very good",
+            "condition_notes": "Small crease on the outer sleeve",
+            "vendor_comments": "Bought at a local retro fair",
+            "comments": "Keep with the Japanese edition",
+        },
+    )
+    assert created.status_code == 201
+    entry_id = created.json()["id"]
+    updated = client.patch(
+        f"/api/collection/{entry_id}/contents",
+        json=[
+            {"component_key": "box", "status": "yes", "description": None},
+            {"component_key": "manual", "status": "no", "description": None},
+        ],
+    )
+    assert updated.status_code == 200
+
+    profile = client.get(f"/audits/{entry_id}")
+    assert profile.status_code == 200
+    assert "Condition and physical contents" in profile.text
+    assert "Very good" in profile.text
+    assert "BOX" in profile.text
+    assert "MANUAL" in profile.text
+    assert "Small crease on the outer sleeve" in profile.text
+    assert "Bought at a local retro fair" in profile.text
+    assert "Keep with the Japanese edition" in profile.text
+    assert "Record audit today" in profile.text
+
+

@@ -14,6 +14,13 @@
   </form>
   <p class="hint">Automatic backups run every {{ settings.backup_interval_hours if settings else 24 }} hours. The {{ settings.backup_retention if settings else 10 }} newest backups are retained.</p>
 </section>
+<section class="panel section spreadsheet-tools">
+  <div>
+    <h2>Spreadsheet import</h2>
+    <p>Import your existing collection from an OpenDocument spreadsheet (.ods). The migration workflow prepares a preview and creates a safety backup before replacing collection entries.</p>
+  </div>
+  <a class="button secondary" href="collection/migration">Import spreadsheet</a>
+</section>
 <section class="panel section">
   <h2>Backup history</h2>
   {% if backups %}

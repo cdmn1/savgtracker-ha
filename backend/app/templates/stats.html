@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Stats · SAVG Tracker{% endblock %}
+{% block section_name %}Stats{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">COLLECTION ANALYTICS</p>
+    <h1>Your collection, in numbers.</h1>
+    <p class="muted">Acquisition, platform, completeness and collection upkeep statistics.</p>
+  </div>
+  <a class="button secondary" href="collection">View collection</a>
+</section>
+
+<section class="stats-section">
+  <div class="section-heading">
+    <div><p class="eyebrow">ACQUISITIONS & SPENDING</p><h2>Time-based statistics</h2></div>
+  </div>
+  <div class="stats-average">
+    <span>AVERAGE SPENT PER GAME · {{ priced_game_count }} GAMES WITH A RECORDED PRICE</span>
+    <strong>{% if average_spent is not none %}€{{ "%.2f"|format(average_spent) }}{% else %}—{% endif %}</strong>
+  </div>
+  <div class="stats-period-grid">
+    {% for period in period_rows %}
+      <article class="stats-period-card">
+        <span>{{ period.label|upper }}</span>
+        <strong>€{{ "%.2f"|format(period.spent) }}</strong>
+        <small>{{ period.acquired }} game(s) acquired</small>
+      </article>
+    {% endfor %}
+  </div>
+  <p class="stats-note">Based on recorded purchase dates. Financial figures and acquisition counts include software games only; missing purchase dates are not assigned to a period. All amounts are EUR.</p>
+</section>
+
+<section class="stats-section">
+  <div class="section-heading">
+    <div><p class="eyebrow">SOFTWARE ONLY · {{ game_count }} GAMES</p><h2>Games per system / platform</h2></div>
+  </div>
+  {% if system_rows %}
+    <div class="table-wrap">
+      <table class="stats-table">
+        <thead><tr><th>System / platform</th><th class="numeric">Games</th></tr></thead>
+        <tbody>{% for row in system_rows %}
+          <tr><td>{{ row.system_name }}</td><td class="numeric">{{ row.games }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% else %}<p class="muted">No software games have been added yet.</p>{% endif %}
+  <div class="section-heading" style="margin-top:24px">
+    <div><h3>Games per system and region</h3></div>
+  </div>
+  {% if system_region_rows %}
+    <div class="table-wrap">
+      <table class="stats-table">
+        <thead><tr><th>System / platform</th><th>Region</th><th class="numeric">Games</th></tr></thead>
+        <tbody>{% for row in system_region_rows %}
+          <tr><td>{{ row.system_name }}</td><td>{{ row.region_name }}</td><td class="numeric">{{ row.games }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% else %}<p class="muted">No system and region assignments to report.</p>{% endif %}
+  <p class="stats-note">Regional child systems are rolled up under their parent platform; region totals remain separate. Each physical software copy is counted once. Hardware and peripherals are excluded.</p>
+</section>
+
+<section class="stats-section">
+  <div class="section-heading">
+    <div><p class="eyebrow">BOX · MANUAL · MEDIA</p><h2>Game completeness by system</h2></div>
+  </div>
+  {% if completeness_rows %}
+    <div class="table-wrap">
+      <table class="stats-table">
+        <thead><tr><th>System / platform</th><th class="numeric">Games</th><th class="numeric">Complete</th><th class="numeric">Missing manual</th><th class="numeric">Missing media</th><th class="numeric">Missing box</th><th class="numeric">Not assessed</th></tr></thead>
+        <tbody>{% for row in completeness_rows %}
+          <tr>
+            <td>{{ row.system_name }}</td><td class="numeric">{{ row.games }}</td>
+            <td class="numeric">{{ row.complete }}</td>
+            <td class="numeric">{{ row.missing_manual }}</td>
+            <td class="numeric">{{ row.missing_media }}</td>
+            <td class="numeric">{{ row.missing_box }}</td>
+            <td class="numeric">{{ row.not_assessed }}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% else %}<p class="muted">No software games have been added yet.</p>{% endif %}
+  <p class="stats-note">A game is counted as complete when Box, Manual and Media are either marked Yes or N/A, with at least one marked Yes. Explicit No values are counted in their respective missing columns; untouched / N/A-only entries remain not assessed.</p>
+</section>
+
+<section class="stats-section">
+  <div class="section-heading">
+    <div><p class="eyebrow">PHYSICAL COLLECTION</p><h2>Audit status</h2></div>
+    <a href="audits">Open audit workflow →</a>
+  </div>
+  <div class="stats-status-grid">
+    <article class="stats-status-card"><span>NEVER AUDITED</span><strong>{{ audit_never }}</strong></article>
+    <article class="stats-status-card"><span>AUDITED WITHIN 5 YEARS</span><strong>{{ audit_recent }}</strong></article>
+    <article class="stats-status-card"><span>OVERDUE · OVER 5 YEARS</span><strong>{{ audit_overdue }}</strong></article>
+  </div>
+  <p class="stats-note">Includes all {{ physical_item_count }} physical collection items, including hardware and peripherals.</p>
+</section>
+
+<section class="stats-section">
+  <div class="section-heading">
+    <div><p class="eyebrow">EXTERNAL TRACKING</p><h2>PriceCharting coverage</h2></div>
+  </div>
+  <div class="stats-status-grid">
+    <article class="stats-status-card"><span>TRACKED · YES</span><strong>{{ pricecharting_yes }}</strong></article>
+    <article class="stats-status-card"><span>NOT TRACKED · NO</span><strong>{{ pricecharting_no }}</strong></article>
+    <article class="stats-status-card"><span>NOT APPLICABLE · N/A</span><strong>{{ pricecharting_na }}</strong></article>
+  </div>
+  <p class="stats-note">Counts physical collection items by their PriceCharting tracking status. No market valuations are used.</p>
+</section>
+{% endblock %}
