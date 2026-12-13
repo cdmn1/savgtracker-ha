@@ -1118,7 +1118,8 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
     assert current_game.json()["purchase_price"] == "12.50"
     assert previous_game.json()["purchase_price"] == "7.50"
     assert "Your collection, in numbers." in stats.text
-    assert "2 GAMES WITH A RECORDED PRICE" in stats.text
+    assert "SOFTWARE ONLY · 2 GAMES" in stats.text, stats.text[stats.text.index("SOFTWARE ONLY") - 100:stats.text.index("SOFTWARE ONLY") + 120]
+    assert "2 GAMES WITH A RECORDED PRICE" in stats.text, stats.text[stats.text.index("AVERAGE SPENT") - 100:stats.text.index("AVERAGE SPENT") + 220]
     assert "€10.00" in stats.text
     assert "€12.50" in stats.text
     assert "€7.50" in stats.text
