@@ -8,7 +8,7 @@ def test_homepage_recent_additions_use_creation_time_not_item_number(client) -> 
         "/collection",
         data={
             "display_name": "Older high-number item",
-            "entry_number": "900",
+            "entry_number": "900000",
             "item_type_id": software["id"],
             "pricecharting_status": "na",
         },
@@ -18,7 +18,7 @@ def test_homepage_recent_additions_use_creation_time_not_item_number(client) -> 
         "/collection",
         data={
             "display_name": "Newer low-number item",
-            "entry_number": "1",
+            "entry_number": "899999",
             "item_type_id": software["id"],
             "pricecharting_status": "na",
         },
