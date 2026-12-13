@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.37] - 2026-12-13
+
+### Fixed
+- Remove the unproven Collection-page native-launch interception that could swallow the tap without opening the scanner.
+- Restore the normal Collection-page link to the barcode scanner page. That page automatically launches the Home Assistant Companion scanner as soon as it loads, so no second button press is required; browser-camera and manual-entry fallbacks remain available.
+- Add regression tests for normal navigation and automatic native launch on the scanner page.
+
+### Data and upgrade notes
+- Barcode launch recovery only. No database migration or collection reset; all existing collection data is preserved.
+
+
 ## [0.1.36] - 2026-12-13
 
 ### Fixed
