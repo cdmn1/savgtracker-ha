@@ -199,17 +199,27 @@ document.addEventListener("DOMContentLoaded", () => {
   let nativeScanPending = false;
   let nativeScanTimeout = null;
 
+  const BARCODE_BRIDGE_VERSION = "0.1.40";
   const startNativeScan = async () => {
     try {
       if (window.parent.location.origin !== window.location.origin) {
         throw new Error("The Home Assistant page is not same-origin.");
       }
-      if (!window.parent.__savgTrackerBarcodeBridgeReady) {
-        if (!window.parent.__savgTrackerBarcodeBridgeLoading) {
+      if (window.parent.__savgTrackerBarcodeBridgeVersion !== BARCODE_BRIDGE_VERSION) {
+        if (window.parent.__savgTrackerBarcodeBridgeLoadingVersion !== BARCODE_BRIDGE_VERSION) {
+          window.parent.__savgTrackerBarcodeBridgeLoadingVersion = BARCODE_BRIDGE_VERSION;
           window.parent.__savgTrackerBarcodeBridgeLoading = new Promise((resolve, reject) => {
             const script = window.parent.document.createElement("script");
-            script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;
-            script.onload = resolve;
+            const bridgeUrl = new URL("static/ha_barcode_bridge.js", document.baseURI);
+            bridgeUrl.searchParams.set("v", BARCODE_BRIDGE_VERSION);
+            script.src = bridgeUrl.href;
+            script.onload = () => {
+              if (window.parent.__savgTrackerBarcodeBridgeVersion !== BARCODE_BRIDGE_VERSION) {
+                reject(new Error("The Home Assistant barcode bridge did not activate."));
+              } else {
+                resolve();
+              }
+            };
             script.onerror = () => reject(new Error("Could not load the Home Assistant barcode bridge."));
             window.parent.document.head.appendChild(script);
           });

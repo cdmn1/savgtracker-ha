@@ -1,24 +1,26 @@
 // Runs in the top-level Home Assistant frontend, not the SAVG Tracker
-// Ingress iframe. Native barcode results are delivered to window.externalBus
-// as messages whose type is bar_code/scan_result or bar_code/aborted.
-// The Companion scanner deliberately stays open after a result; the frontend
-// must send bar_code/close once it has received the barcode.
+// Ingress iframe. Versioned installation is important: the HA parent page can
+// outlive an add-on update, so a simple "ready" flag would leave stale bridge
+// code active after the app has been upgraded.
 (() => {
-  if (window.__savgTrackerBarcodeBridgeReady) return;
-  window.__savgTrackerBarcodeBridgeReady = true;
+  const BRIDGE_VERSION = "0.1.40";
+  const previous = window.__savgTrackerBarcodeBridge;
+  if (previous?.version === BRIDGE_VERSION) return;
+  if (previous?.messageHandler) {
+    window.removeEventListener("message", previous.messageHandler);
+  }
+  if (previous?.wrappedExternalBus && window.externalBus === previous.wrappedExternalBus) {
+    window.externalBus = previous.originalExternalBus;
+  }
 
   let requestingFrame = null;
   let nextMessageId = 0;
   const allocateMessageId = () => {
-    // Android deserializes external-bus message IDs as a signed 32-bit Int.
-    // A 13-digit timestamp causes the native app to reject the
-    // entire message before it can open the scanner or return a scan result.
     nextMessageId = nextMessageId >= 2147483647 ? 1 : nextMessageId + 1;
     return nextMessageId;
   };
 
-  const originalExternalBus = window.externalBus;
-
+  const originalExternalBus = previous?.originalExternalBus || window.externalBus;
   const closeNativeScanner = () => {
     try {
       const message = { id: allocateMessageId(), type: "bar_code/close" };
@@ -32,32 +34,34 @@
     }
   };
 
-  if (typeof originalExternalBus === "function") {
-    window.externalBus = function (rawMessage) {
-      let message = rawMessage;
-      try {
-        if (typeof rawMessage === "string") message = JSON.parse(rawMessage);
-        const messageType = message?.type;
-        if ((messageType === "bar_code/scan_result" || messageType === "bar_code/aborted" ||
-             message?.command === "bar_code/scan_result" || message?.command === "bar_code/aborted") &&
-            requestingFrame) {
-          const resultType = message.command || messageType;
-          requestingFrame.postMessage({
-            type: "savgtracker-native-barcode-result",
-            command: resultType,
-            payload: message.payload || {}
-          }, window.location.origin);
-          requestingFrame = null;
-          if (resultType === "bar_code/scan_result") closeNativeScanner();
+  const wrappedExternalBus = typeof originalExternalBus === "function"
+    ? function (rawMessage) {
+        let message = rawMessage;
+        try {
+          if (typeof rawMessage === "string") message = JSON.parse(rawMessage);
+          const messageType = message?.type;
+          if ((messageType === "bar_code/scan_result" || messageType === "bar_code/aborted" ||
+               message?.command === "bar_code/scan_result" || message?.command === "bar_code/aborted") &&
+              requestingFrame) {
+            const resultType = message.command || messageType;
+            requestingFrame.postMessage({
+              type: "savgtracker-native-barcode-result",
+              command: resultType,
+              payload: message.payload || {}
+            }, window.location.origin);
+            requestingFrame = null;
+            if (resultType === "bar_code/scan_result") closeNativeScanner();
+          }
+        } catch (_error) {
+          // Preserve the Home Assistant external-bus handler for all messages.
         }
-      } catch (_error) {
-        // Preserve the Home Assistant external-bus handler for all messages.
+        return originalExternalBus.apply(this, arguments);
       }
-      return originalExternalBus.apply(this, arguments);
-    };
-  }
+    : originalExternalBus;
 
-  window.addEventListener("message", (event) => {
+  if (typeof originalExternalBus === "function") window.externalBus = wrappedExternalBus;
+
+  const messageHandler = (event) => {
     if (event.origin !== window.location.origin ||
         event.data?.type !== "savgtracker-native-barcode-request") return;
 
@@ -96,5 +100,15 @@
       }, window.location.origin);
       requestingFrame = null;
     }
-  });
+  };
+  window.addEventListener("message", messageHandler);
+
+  window.__savgTrackerBarcodeBridge = {
+    version: BRIDGE_VERSION,
+    messageHandler,
+    originalExternalBus,
+    wrappedExternalBus
+  };
+  window.__savgTrackerBarcodeBridgeVersion = BRIDGE_VERSION;
+  window.__savgTrackerBarcodeBridgeReady = true;
 })();

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.40] - 2026-12-13
+
+### Fixed
+- Version and refresh the barcode bridge injected into the top-level Home Assistant page. The parent page can remain alive across add-on upgrades, so the previous unversioned ready flag could keep running stale JavaScript and silently ignore the updated scanner implementation.
+- Add cache-busting to the injected bridge URL, verify the expected bridge version is active before sending a scan request, and replace the previous bridge listener cleanly on subsequent updates.
+- Preserve Android-compatible 32-bit message IDs and existing barcode result/close handling.
+
+### Data and upgrade notes
+- Barcode bridge refresh only. No database migration or collection reset; all collection data is preserved.
+
+
 ## [0.1.39] - 2026-12-13
 
 ### Fixed
