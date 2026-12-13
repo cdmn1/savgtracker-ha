@@ -196,6 +196,99 @@ def test_audit_history_updates_date_and_filters(client) -> None:
     assert len(audit_history.json()) == 1
 
 
+
+
+def test_barcode_assisted_audit_dashboard_and_quick_profile(client) -> None:
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Barcode Audit Copy",
+            "item_type_id": software["id"],
+            "barcode": "5901234123457",
+            "condition": "Mint",
+        },
+    )
+    assert created.status_code == 201
+    entry_id = created.json()["id"]
+
+    dashboard = client.get("/audits")
+    assert dashboard.status_code == 200
+    assert "Audit your collection." in dashboard.text
+    assert "TOTAL PHYSICAL ITEMS" in dashboard.text
+    assert "AUDITED TODAY" in dashboard.text
+    assert "NEVER AUDITED" in dashboard.text
+    assert "OVER 6 MONTHS" in dashboard.text
+    assert 'href="collection/barcode-scan?mode=audit"' in dashboard.text
+
+    unique_scan = client.get(
+        "/collection/barcode-scan",
+        params={"mode": "audit", "barcode": "5901234123457"},
+        follow_redirects=False,
+    )
+    assert unique_scan.status_code == 303
+    assert unique_scan.headers["location"] == f"/audits/{entry_id}"
+
+    profile = client.get(f"/audits/{entry_id}")
+    assert profile.status_code == 200
+    assert "Barcode Audit Copy" in profile.text
+    assert "LAST AUDIT" in profile.text
+    assert "Never audited" in profile.text
+    assert "Record audit today" in profile.text
+    assert "This records the audit date only" in profile.text
+    assert "Condition and physical contents" not in profile.text
+    assert "Edit item details" not in profile.text
+
+    recorded = client.post(
+        f"/collection/{entry_id}/audit",
+        data={"return_to": "audits"},
+        follow_redirects=False,
+    )
+    assert recorded.status_code == 303
+    assert recorded.headers["location"] == f"/audits/{entry_id}"
+
+    updated_profile = client.get(f"/audits/{entry_id}")
+    assert "Never audited" not in updated_profile.text
+    assert "Record audit today" in updated_profile.text
+    audit_history = client.get(f"/api/collection/{entry_id}/audits")
+    assert audit_history.status_code == 200
+    assert len(audit_history.json()) == 1
+
+    entry_after_audit = client.get(f"/api/collection/{entry_id}").json()
+    assert entry_after_audit["condition"] == "Mint"
+    assert {content["status"] for content in entry_after_audit["contents"]} == {"na"}
+
+    second_copy = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Barcode Audit Duplicate",
+            "item_type_id": software["id"],
+            "barcode": "5901234123457",
+        },
+    )
+    assert second_copy.status_code == 201
+    multiple_scan = client.get(
+        "/collection/barcode-scan",
+        params={"mode": "audit", "barcode": "5901234123457"},
+    )
+    assert multiple_scan.status_code == 200
+    assert f'href="audits/{entry_id}"' in multiple_scan.text
+    assert f'href="audits/{second_copy.json()["id"]}"' in multiple_scan.text
+
+    no_match = client.get(
+        "/collection/barcode-scan",
+        params={"mode": "audit", "barcode": "999999999999"},
+    )
+    assert no_match.status_code == 200
+    assert "No item in your collection has this barcode." in no_match.text
+    assert "Add a new item with this barcode" in no_match.text
+
+
+
 def test_catalogue_coverage_aggregates_children_without_cross_region_ownership(client) -> None:
     import os
     import uuid
@@ -843,6 +936,7 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert "ha_barcode_bridge.js" in scanner_script
     assert 'has("barcode")) startNativeScan();' in scanner_script
     assert "BarcodeDetector" in scanner_script
+    assert 'const entryPath = auditMode ? "audits/" : "collection/";' in scanner_script
     native_bridge = client.get("/static/ha_barcode_bridge.js")
     assert native_bridge.status_code == 200
     assert "savgtracker-native-barcode-request" in native_bridge.text

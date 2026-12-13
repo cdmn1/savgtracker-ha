@@ -58,12 +58,14 @@ document.addEventListener("DOMContentLoaded", () => {
     switchButton.hidden = true;
   };
 
+  const auditMode = new URLSearchParams(window.location.search).get("mode") === "audit";
+  const entryPath = auditMode ? "audits/" : "collection/";
   const showResults = (payload) => {
-    // A unique barcode match identifies one physical collection record, so
-    // take the user straight to its details. Keep the chooser for duplicates.
+    // A unique barcode match identifies one physical collection record. In
+    // audit mode open the focused audit profile; otherwise open full details.
     if (payload.matches.length === 1) {
       window.location.assign(new URL(
-        "collection/" + encodeURIComponent(payload.matches[0].id),
+        entryPath + encodeURIComponent(payload.matches[0].id),
         document.baseURI
       ).href);
       return;
@@ -85,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
       payload.matches.forEach((entry) => {
         const link = document.createElement("a");
         link.className = "barcode-match";
-        link.href = new URL("collection/" + encodeURIComponent(entry.id), document.baseURI).href;
+        link.href = new URL(entryPath + encodeURIComponent(entry.id), document.baseURI).href;
         const title = document.createElement("strong");
         title.textContent = "#" + entry.entry_number + " · " + entry.display_name;
         link.append(title);

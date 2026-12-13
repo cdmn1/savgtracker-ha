@@ -24,7 +24,8 @@
       <nav class="side-nav" aria-label="Main navigation">
         <a href="./" class="{% if request.url.path.rstrip('/') == '' or request.url.path.rstrip('/') == '/' %}active{% endif %}"><span class="nav-icon">⌂</span> Overview</a>
         <a href="collection" class="{% if '/collection' in request.url.path and 'barcode-scan' not in request.url.path %}active{% endif %}"><span class="nav-icon">▦</span> My collection</a>
-        <a href="collection/barcode-scan" class="{% if 'barcode-scan' in request.url.path %}active{% endif %}"><span class="nav-icon">▣</span> Scan barcode</a>
+        <a href="audits" class="{% if '/audits' in request.url.path or ('barcode-scan' in request.url.path and request.query_params.get('mode') == 'audit') %}active{% endif %}"><span class="nav-icon">✓</span> Audits</a>
+        <a href="collection/barcode-scan" class="{% if 'barcode-scan' in request.url.path and request.query_params.get('mode') != 'audit' %}active{% endif %}"><span class="nav-icon">▣</span> Scan barcode</a>
         <a href="taxonomy" class="{% if '/taxonomy' in request.url.path %}active{% endif %}"><span class="nav-icon">⚙</span> Catalogue setup</a>
         <a href="backups" class="{% if '/backups' in request.url.path %}active{% endif %}"><span class="nav-icon">▣</span> Backups</a>
       </nav>
@@ -36,7 +37,9 @@
     <div class="main-shell">
       <header class="topbar">
         <div class="topbar-context"><span class="topbar-kicker">YOUR LIBRARY</span><span class="topbar-divider">/</span><span>{% block section_name %}Overview{% endblock %}</span></div>
-        <a class="button button-small" href="collection/new"><span aria-hidden="true">＋</span> Add item</a>
+        {% if '/audits' not in request.url.path and request.query_params.get('mode') != 'audit' %}
+          <a class="button button-small" href="collection/new"><span aria-hidden="true">＋</span> Add item</a>
+        {% endif %}
       </header>
       <main class="container">
         {% block content %}{% endblock %}
