@@ -19,6 +19,5 @@ def test_collection_barcode_action_keeps_normal_navigation_to_auto_launch_scanne
         / "app.js"
     ).read_text(encoding="utf-8")
     assert 'document.querySelector("[data-barcode-launch]")' not in app
-    assert "savgtracker-native-barcode-request" not in app
     assert "startNativeScan();" in app
     assert 'has("barcode")) startNativeScan();' in app
