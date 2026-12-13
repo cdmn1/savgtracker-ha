@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.35] - 2026-12-13
+
+### Fixed
+- Keep the Collection page Scan barcode link clickable while the Home Assistant native scanner bridge is preloading. The previous readiness gate disabled pointer interaction, which could make the button appear completely unresponsive.
+- Preserve the scanner-page navigation fallback whenever the native bridge is not ready or cannot start; use direct native launch only when the bridge is confirmed ready.
+- Added regression coverage to ensure bridge loading can never disable the collection scan action.
+
+### Data and upgrade notes
+- Barcode launch recovery only. No database migration or collection reset; all existing collection data is preserved.
+
 ## [0.1.32] - 2026-12-12
 
 ### Fixed

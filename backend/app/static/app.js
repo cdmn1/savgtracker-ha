@@ -22,27 +22,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 // Preload the native scanner bridge while the collection page is idle.
-// Do not allow the launch link to navigate to the intermediate page while the
-// bridge is still loading. The Companion scanner must be invoked synchronously
-// from the user's tap, so the button becomes active only after preload completes.
+// If it is ready at tap time, launch the Companion scanner synchronously from
+// the user gesture. Otherwise, preserve normal navigation to the scanner page.
 document.addEventListener("DOMContentLoaded", () => {
   const launchLink = document.querySelector("[data-barcode-launch]");
   if (!launchLink) return;
   const status = document.querySelector("[data-barcode-launch-status]");
   const setStatus = (message) => { if (status) status.textContent = message; };
-  const setLaunchEnabled = (enabled) => {
-    launchLink.setAttribute("aria-disabled", enabled ? "false" : "true");
-    launchLink.tabIndex = enabled ? 0 : -1;
-    launchLink.style.pointerEvents = enabled ? "" : "none";
-    launchLink.style.opacity = enabled ? "" : "0.55";
-  };
-
+  // Keep the real link usable at all times. Bridge preloading is best-effort:
+  // if it is not ready when the user taps, the ordinary scanner page must open
+  // rather than leaving a disabled control with no response.
   let bridgeReady = false;
-  setLaunchEnabled(false);
   setStatus("Preparing the Home Assistant scanner…");
 
   const enableFallback = (message) => {
-    setLaunchEnabled(true);
     setStatus(message);
   };
 
@@ -53,7 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (window.parent.__savgTrackerBarcodeBridgeReady) {
       bridgeReady = true;
-      setLaunchEnabled(true);
       setStatus("Scanner ready. Tap Scan barcode to open the camera.");
     } else {
       const loading = window.parent.__savgTrackerBarcodeBridgeLoading ||
@@ -68,7 +60,6 @@ document.addEventListener("DOMContentLoaded", () => {
         bridgeReady = !!window.parent.__savgTrackerBarcodeBridgeReady &&
           typeof window.parent.__savgTrackerStartBarcodeScan === "function";
         if (bridgeReady) {
-          setLaunchEnabled(true);
           setStatus("Scanner ready. Tap Scan barcode to open the camera.");
         } else {
           enableFallback("Native scanner bridge did not initialise. Tap to open the scanner page.");
@@ -83,27 +74,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   launchLink.addEventListener("click", (event) => {
     if (!bridgeReady) {
-      // If preload failed, preserve the explicit scanner-page fallback.
+      // Preserve the real anchor navigation while the bridge is still loading.
+      setStatus("Native scanner is still preparing. Opening the scanner page instead.");
       return;
     }
     try {
       if (window.parent.location.origin !== window.location.origin ||
           typeof window.parent.__savgTrackerStartBarcodeScan !== "function") {
-        event.preventDefault();
-        setStatus("The native scanner is unavailable. Reload the collection page to retry.");
+        setStatus("The native scanner is unavailable. Opening the scanner page instead.");
         return;
       }
       const started = window.parent.__savgTrackerStartBarcodeScan(window);
       if (!started) {
-        event.preventDefault();
-        setStatus("The native scanner could not be started. Reload the collection page to retry.");
+        setStatus("The native scanner could not be started. Opening the scanner page instead.");
         return;
       }
       event.preventDefault();
       setStatus("Scanner opened. Point your camera at the barcode.");
     } catch (_error) {
-      event.preventDefault();
-      setStatus("The native scanner could not be started. Reload the collection page to retry.");
+      setStatus("The native scanner could not be started. Opening the scanner page instead.");
     }
   });
 
