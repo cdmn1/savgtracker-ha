@@ -762,21 +762,17 @@ def test_vgcollect_refresh_review_marks_matching_values_and_omits_manual_compari
     assert 'name="apply_description"' in response.text
 
 
-def test_collection_scan_button_launches_native_scanner_without_intermediate_page(client) -> None:
+def test_collection_scan_button_navigates_to_auto_launching_scanner_page(client) -> None:
     page = client.get("/collection")
     assert page.status_code == 200
-    assert "data-barcode-launch" in page.text
-    assert "data-barcode-launch>Scan barcode</a>" in page.text
+    assert 'href="collection/barcode-scan" data-barcode-launch' in page.text
 
+    scanner = client.get("/collection/barcode-scan")
+    assert scanner.status_code == 200
+    assert "Home Assistant scanner opens automatically" in scanner.text
     script = client.get("/static/app.js").text
-    assert "window.parent.postMessage(" in script
-    assert "savgtracker-native-barcode-request" in script
-    assert "window.parent.__savgTrackerStartBarcodeScan(window)" not in script
-    assert "Preparing the Home Assistant scanner" in script
-    assert "Scanner ready. Tap Scan barcode to open the camera." in script
-    assert "if (!bridgeReady) {" in script
-    assert "window.location.assign(target.href)" in script
-
+    assert 'has("barcode")) startNativeScan();' in script
+    assert "document.querySelector(\"[data-barcode-launch]\")" not in script
 
 def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> None:
     software = next(
