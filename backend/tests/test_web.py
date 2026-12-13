@@ -240,7 +240,8 @@ def test_barcode_assisted_audit_dashboard_and_quick_profile(client) -> None:
     assert "Never audited" in profile.text
     assert "Record audit today" in profile.text
     assert "This records the audit date only" in profile.text
-    assert "Condition and physical contents" not in profile.text
+    assert "Condition and physical contents" in profile.text
+    assert "Mint" in profile.text
     assert "Edit item details" not in profile.text
 
     recorded = client.post(
@@ -721,7 +722,7 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     assert "Refresh VGCollect data" in linked_detail.text
     assert "Link to VGCollect" not in linked_detail.text
     assert "Mint" in linked_detail.text
-    assert "12.50 EUR" in linked_detail.text
+    assert "€12.50" in linked_detail.text
     assert "Local shop" in linked_detail.text
     assert "My personal copy" in linked_detail.text
     assert "#765432" in linked_detail.text
@@ -1114,7 +1115,10 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
 
     stats = client.get("/stats")
     assert stats.status_code == 200
+    assert current_game.json()["purchase_price"] == "12.50"
+    assert previous_game.json()["purchase_price"] == "7.50"
     assert "Your collection, in numbers." in stats.text
+    assert "2 GAMES WITH A RECORDED PRICE" in stats.text
     assert "€10.00" in stats.text
     assert "€12.50" in stats.text
     assert "€7.50" in stats.text
@@ -1168,8 +1172,8 @@ def test_audit_quick_profile_shows_existing_condition_contents_and_comments(clie
     assert profile.status_code == 200
     assert "Condition and physical contents" in profile.text
     assert "Very good" in profile.text
-    assert "BOX" in profile.text
-    assert "MANUAL" in profile.text
+    assert "Box" in profile.text
+    assert "Manual" in profile.text
     assert "Small crease on the outer sleeve" in profile.text
     assert "Bought at a local retro fair" in profile.text
     assert "Keep with the Japanese edition" in profile.text
