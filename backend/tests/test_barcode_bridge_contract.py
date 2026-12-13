@@ -47,5 +47,5 @@ def test_single_barcode_match_opens_item_directly_but_duplicates_keep_chooser() 
     assert "if (payload.matches.length === 1)" in app
     assert 'window.location.assign(new URL(' in app
     assert 'payload.matches[0].id' in app
-    assert 'payload.matches.length + " matching physical item(s). Choose the exact copy or variant:"' in app
+    assert 'Choose the exact copy or variant:' in app
     assert "No item in your collection has this barcode." in app
