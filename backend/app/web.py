@@ -1228,7 +1228,10 @@ async def collection_audit(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=409, detail="Could not record item audit") from exc
-    destination = f"/audits/{entry_id}" if form.get("return_to") == "audits" else f"/collection/{entry_id}"
+    if form.get("return_to") == "audits":
+        destination = f"/audits/{entry_id}"
+    else:
+        destination = f"/collection/{entry_id}"
     return RedirectResponse(destination, status_code=303)
 
 
