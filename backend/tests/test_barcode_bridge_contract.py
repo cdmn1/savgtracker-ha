@@ -24,5 +24,6 @@ def test_collection_barcode_action_preloads_bridge_before_direct_launch() -> Non
     assert 'setStatus("Scanner ready. Tap Scan barcode to open the camera.");' in app
     assert "loading.then(() => {" in app
     assert "if (!bridgeReady) {" in app
-    assert "if (!bridgeReady || window.parent.location.origin !== window.location.origin" in app
+    assert "if (!bridgeReady) {" in app
+    assert "typeof window.parent.__savgTrackerStartBarcodeScan !== \"function\"" in app
     assert "window.parent.__savgTrackerStartBarcodeScan(window)" in app
