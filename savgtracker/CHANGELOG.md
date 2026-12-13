@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.42] - 2026-12-13
+
+### Fixed
+- Sort the homepage's Latest Additions by each item's actual creation timestamp, newest first, instead of the user-editable collection item number.
+- Added regression coverage proving a recently created low-numbered item appears ahead of an older high-numbered item.
+
+### Data and upgrade notes
+- Homepage ordering fix only. No database migration or collection reset; all collection data is preserved.
+
+
 ## [0.1.41] - 2026-12-13
 
 ### Changed
