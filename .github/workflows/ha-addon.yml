@@ -104,6 +104,10 @@ jobs:
           echo "$MIGRATION_PAGE" | grep -q 'name="spreadsheet"'
           COLLECTION_PAGE="$(curl -fsS 'http://127.0.0.1:18000/collection?source=unlinked')"
           echo "$COLLECTION_PAGE" | grep -q "Not linked to VGCollect"
+          STATS_PAGE="$(curl -fsS http://127.0.0.1:18000/stats)"
+          echo "$STATS_PAGE" | grep -q "Your collection, in numbers."
+          BACKUP_PAGE="$(curl -fsS http://127.0.0.1:18000/backups)"
+          echo "$BACKUP_PAGE" | grep -q "Import spreadsheet"
           AUDIT_PAGE="$(curl -fsS http://127.0.0.1:18000/audits)"
           echo "$AUDIT_PAGE" | grep -q "Audit your collection."
           echo "$AUDIT_PAGE" | grep -q 'href="collection/barcode-scan?mode=audit"'
