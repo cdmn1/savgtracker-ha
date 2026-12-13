@@ -369,7 +369,6 @@ async def statistics_dashboard(
         )
     )).all())
     item_types = list((await session.scalars(select(ItemType))).all())
-    type_by_id = {item.id: item for item in item_types}
     systems = list((await session.scalars(select(System))).all())
     system_by_id = {item.id: item for item in systems}
     regions = list((await session.scalars(select(Region))).all())
