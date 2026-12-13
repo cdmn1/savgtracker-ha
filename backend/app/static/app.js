@@ -21,104 +21,10 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// Preload the native scanner bridge while the collection page is idle.
-// If it is ready at tap time, launch the Companion scanner synchronously from
-// the user gesture. Otherwise, preserve normal navigation to the scanner page.
-document.addEventListener("DOMContentLoaded", () => {
-  const launchLink = document.querySelector("[data-barcode-launch]");
-  if (!launchLink) return;
-  const status = document.querySelector("[data-barcode-launch-status]");
-  const setStatus = (message) => { if (status) status.textContent = message; };
-  // Keep the real link usable at all times. Bridge preloading is best-effort:
-  // if it is not ready when the user taps, the ordinary scanner page must open
-  // rather than leaving a disabled control with no response.
-  let bridgeReady = false;
-  setStatus("Preparing the Home Assistant scanner…");
-
-  const enableFallback = (message) => {
-    setStatus(message);
-  };
-
-  try {
-    if (window.parent.location.origin !== window.location.origin) {
-      enableFallback("Native scanner bridge unavailable here. Tap to open the scanner page.");
-      return;
-    }
-    if (window.parent.__savgTrackerBarcodeBridgeReady) {
-      bridgeReady = true;
-      setStatus("Scanner ready. Tap Scan barcode to open the camera.");
-    } else {
-      const loading = window.parent.__savgTrackerBarcodeBridgeLoading ||
-        (window.parent.__savgTrackerBarcodeBridgeLoading = new Promise((resolve, reject) => {
-          const script = window.parent.document.createElement("script");
-          script.src = new URL("static/ha_barcode_bridge.js", document.baseURI).href;
-          script.onload = resolve;
-          script.onerror = () => reject(new Error("Could not load the Home Assistant barcode bridge."));
-          window.parent.document.head.appendChild(script);
-        }));
-      loading.then(() => {
-        bridgeReady = !!window.parent.__savgTrackerBarcodeBridgeReady &&
-          typeof window.parent.__savgTrackerStartBarcodeScan === "function";
-        if (bridgeReady) {
-          setStatus("Scanner ready. Tap Scan barcode to open the camera.");
-        } else {
-          enableFallback("Native scanner bridge did not initialise. Tap to open the scanner page.");
-        }
-      }).catch(() => {
-        enableFallback("Could not prepare the native scanner. Tap to open the scanner page.");
-      });
-    }
-  } catch (_error) {
-    enableFallback("Native scanner bridge unavailable here. Tap to open the scanner page.");
-  }
-
-  launchLink.addEventListener("click", (event) => {
-    if (!bridgeReady) {
-      // Preserve the real anchor navigation while the bridge is still loading.
-      setStatus("Native scanner is still preparing. Opening the scanner page instead.");
-      return;
-    }
-    try {
-      if (window.parent.location.origin !== window.location.origin ||
-          typeof window.parent.__savgTrackerStartBarcodeScan !== "function") {
-        setStatus("The native scanner is unavailable. Opening the scanner page instead.");
-        return;
-      }
-      // Ask the top-level Home Assistant frame to start scanning. Its
-      // message handler runs in the main WebView frame, which is required by
-      // Android's origin-aware externalAppV2 bridge. Calling a parent function
-      // directly from this Ingress iframe can be rejected by that bridge.
-      event.preventDefault();
-      setStatus("Opening the Home Assistant barcode scanner…");
-      window.parent.postMessage(
-        { type: "savgtracker-native-barcode-request" },
-        window.location.origin
-      );
-    } catch (_error) {
-      setStatus("The native scanner could not be started. Opening the scanner page instead.");
-    }
-  });
-
-  window.addEventListener("message", (event) => {
-    if (event.source !== window.parent || event.origin !== window.location.origin ||
-        event.data?.type !== "savgtracker-native-barcode-result") return;
-    if (event.data.command === "bar_code/scan_result") {
-      const barcode = String(event.data.payload?.rawValue || "").replace(/[^0-9]/g, "");
-      if (barcode.length >= 6 && barcode.length <= 14) {
-        const target = new URL("collection/barcode-scan", document.baseURI);
-        target.searchParams.set("barcode", barcode);
-        window.location.assign(target.href);
-      } else setStatus("Unsupported barcode. Please try again.");
-    } else if (event.data.command === "bar_code/aborted") {
-      setStatus("Barcode scan cancelled. Tap Scan barcode to try again.");
-    } else if (event.data.message) {
-      // If the Companion bridge is absent, continue to the browser/manual
-      // scanner page rather than trapping the user on the collection page.
-      setStatus(event.data.message + " Opening the scanner page instead.");
-      window.location.assign(launchLink.href);
-    }
-  });
-});
+// The Collection page uses a normal link to the scanner page. That page
+// automatically opens the Home Assistant native scanner on Android as soon
+// as its bridge is ready. Keeping this navigation intact preserves the
+// Companion app's established scanner-launch path and never swallows a tap.
 
 // Phone camera barcode search using the browser's native Barcode Detection API.
 document.addEventListener("DOMContentLoaded", () => {
