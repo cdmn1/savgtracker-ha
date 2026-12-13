@@ -22,9 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 // Preload the native scanner bridge while the collection page is idle.
-// Do not allow the launch link to navigate to the intermediate page while the
-// bridge is still loading. The Companion scanner must be invoked synchronously
-// from the user's tap, so the button becomes active only after preload completes.
+// If it is ready at tap time, launch the Companion scanner synchronously from
+// the user gesture. Otherwise, preserve normal navigation to the scanner page.
 document.addEventListener("DOMContentLoaded", () => {
   const launchLink = document.querySelector("[data-barcode-launch]");
   if (!launchLink) return;
