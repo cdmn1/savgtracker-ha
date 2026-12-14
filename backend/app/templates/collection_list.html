@@ -7,6 +7,7 @@
     <p class="eyebrow">YOUR INVENTORY</p>
     <h1>My collection</h1>
     <p class="muted">{{ entries|length }} matching physical item(s) · every copy is tracked separately</p>
+    {% if stat_label %}<p class="stats-filter-notice">Filtered from Stats: <strong>{{ stat_label }}</strong> · <a href="collection">Clear stats filter</a></p>{% endif %}
   </div>
   <div class="page-actions">
     <a class="button secondary" href="collection/barcode-scan" data-barcode-launch>Scan barcode</a>
@@ -15,6 +16,7 @@
   </div>
 </section>
 <form class="search-bar" method="get" action="collection">
+  {% for key, value in stat_params.items() %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
   <input type="search" name="q" value="{{ search }}" placeholder="Search title, alias, product code or barcode" aria-label="Search collection">
   <select name="source" aria-label="Filter by VGCollect association">
     <option value="all" {% if source_filter == "all" %}selected{% endif %}>All VGCollect associations</option>
