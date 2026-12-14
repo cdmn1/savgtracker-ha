@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.45] - 2026-12-14
+
+### Added
+- Make every Stats figure and category interactive. Selecting a spending period, system/region total, completeness count, audit status or PriceCharting status opens the collection with the matching filters applied.
+- Add filtered-collection context and preserve Stats filters when searching within a drill-down result.
+- Add software-only drill-downs for acquisition periods and average-spend entries, while keeping audit and PriceCharting drill-downs inclusive of all physical collection items.
+
+### Data and upgrade notes
+- Navigation and filtering changes only. No database migration or collection reset; all collection entries, purchase data, contents, audit history, artwork, backups and taxonomy are preserved.
+
 ## [0.1.44] - 2026-12-13
 
 ### Added
