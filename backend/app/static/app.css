@@ -277,3 +277,18 @@ label.wide { grid-column: 1/-1; }
   .stats-period-grid, .stats-status-grid { grid-template-columns: 1fr; }
   .stats-average, .spreadsheet-tools { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Stats are navigation controls: keep the existing card/table appearance while making the drill-down affordance clear. */
+.stats-drilldown { color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.stats-drilldown:hover { color: inherit; text-decoration: none; border-color: var(--accent); }
+.stats-drilldown:focus-visible, .stats-drilldown-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.stats-period-card:hover, .stats-status-card:hover { transform: translateY(-1px); }
+.stats-average { display: flex; }
+.stats-average > span { flex: 1; }
+.stats-average > small, .stats-status-card > small { color: var(--muted); font-size: 11px; }
+.stats-status-card > small { display: block; margin-top: 6px; }
+.stats-drilldown-link { color: inherit; text-decoration: none; }
+.stats-drilldown-link:hover { color: var(--accent); text-decoration: underline; }
+.stats-filter-notice { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.stats-filter-notice strong { color: var(--text); }
