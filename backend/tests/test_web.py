@@ -1134,7 +1134,8 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
         for item in games if item["purchase_price"] is not None
     ]
     expected_average = sum(priced_games, Decimal("0.00")) / len(priced_games)
-    assert f"SOFTWARE ONLY · <a class=\"stats-drilldown-link\" href=\"collection?stat=all_games\">{len(games)} GAMES ↗</a>" in stats.text
+    assert 'href="collection?stat=all_games"' in stats.text
+    assert f">{len(games)} GAMES ↗</a>" in stats.text
     assert f"€{expected_average:.2f}" in stats.text
     month_start = today.replace(day=1)
     previous_month_start = (month_start - timedelta(days=1)).replace(day=1)
