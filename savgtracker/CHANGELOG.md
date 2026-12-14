@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.46] - 2026-12-14
+
+### Added
+- Make the overall software game total in the Stats section clickable, opening the full software-only collection list.
+
+### Data and upgrade notes
+- Navigation-only change. No database migration or collection reset; all collection data is preserved.
+
 ## [0.1.45] - 2026-12-14
 
 ### Added
