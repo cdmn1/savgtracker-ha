@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -382,13 +382,17 @@ async def statistics_dashboard(
         item.id for item in item_types if item.parent_id in software_root_ids
     }
 
-    def root_system_name(system_id: uuid.UUID | None) -> str:
+    def root_system(system_id: uuid.UUID | None) -> System | None:
         current = system_by_id.get(system_id) if system_id else None
         visited: set[uuid.UUID] = set()
         while current and current.parent_id and current.id not in visited:
             visited.add(current.id)
             current = system_by_id.get(current.parent_id)
-        return current.name if current else "Unassigned"
+        return current
+
+    def root_system_name(system_id: uuid.UUID | None) -> str:
+        root = root_system(system_id)
+        return root.name if root else "Unassigned"
 
     games = [entry for entry in all_entries if entry.item_type_id in software_type_ids]
 
@@ -422,16 +426,18 @@ async def statistics_dashboard(
         if priced_games else None
     )
 
-    system_counts: dict[str, int] = defaultdict(int)
-    system_region_counts: dict[tuple[str, str], int] = defaultdict(int)
-    completeness: dict[str, dict[str, int]] = defaultdict(
+    system_counts: dict[tuple[uuid.UUID | None, str], int] = defaultdict(int)
+    system_region_counts: dict[tuple[uuid.UUID | None, str, uuid.UUID | None, str], int] = defaultdict(int)
+    completeness: dict[tuple[uuid.UUID | None, str], dict[str, int]] = defaultdict(
         lambda: {
             "games": 0, "complete": 0, "missing_manual": 0,
             "missing_media": 0, "missing_box": 0, "not_assessed": 0,
         }
     )
     for entry in games:
-        system_name = root_system_name(entry.system_id)
+        root = root_system(entry.system_id)
+        system_id = root.id if root else None
+        system_name = root.name if root else "Unassigned"
         system_region_id = (
             entry.region_id
             if entry.region_id is not None
@@ -439,9 +445,9 @@ async def statistics_dashboard(
         )
         system_region = region_by_id.get(system_region_id) if system_region_id else None
         region_name = system_region.name if system_region else "Unspecified"
-        system_counts[system_name] += 1
-        system_region_counts[(system_name, region_name)] += 1
-        row = completeness[system_name]
+        system_counts[(system_id, system_name)] += 1
+        system_region_counts[(system_id, system_name, system_region_id, region_name)] += 1
+        row = completeness[(system_id, system_name)]
         row["games"] += 1
         statuses = {
             content.component_key: content.status.value
@@ -457,24 +463,27 @@ async def statistics_dashboard(
             row["not_assessed"] += 1
 
     system_rows = [
-        {"system_name": name, "games": count}
-        for name, count in sorted(
+        {"system_id": system_id, "system_name": name, "games": count}
+        for (system_id, name), count in sorted(
             system_counts.items(),
-            key=lambda item: (-item[1], item[0].casefold()),
+            key=lambda item: (-item[1], item[0][1].casefold()),
         )
     ]
     system_region_rows = [
-        {"system_name": system, "region_name": region, "games": count}
-        for (system, region), count in sorted(
+        {
+            "system_id": system_id, "system_name": system,
+            "region_id": region_id, "region_name": region, "games": count,
+        }
+        for (system_id, system, region_id, region), count in sorted(
             system_region_counts.items(),
-            key=lambda item: (-item[1], item[0][0].casefold(), item[0][1].casefold()),
+            key=lambda item: (-item[1], item[0][1].casefold(), item[0][3].casefold()),
         )
     ]
     completeness_rows = [
-        {"system_name": name, **values}
-        for name, values in sorted(
+        {"system_id": system_id, "system_name": name, **values}
+        for (system_id, name), values in sorted(
             completeness.items(),
-            key=lambda item: (-item[1]["games"], item[0].casefold()),
+            key=lambda item: (-item[1]["games"], item[0][1].casefold()),
         )
     ]
 
@@ -612,6 +621,14 @@ async def collection_list(
     search = optional_text(request.query_params.get("q"))
     audit_filter = optional_text(request.query_params.get("audit")) or "all"
     source_filter = optional_text(request.query_params.get("source")) or "all"
+    stat_filter = optional_text(request.query_params.get("stat")) or ""
+    period_filter = optional_text(request.query_params.get("period")) or ""
+    system_filter = optional_text(request.query_params.get("system")) or ""
+    region_filter = optional_text(request.query_params.get("region")) or ""
+    completeness_filter = optional_text(request.query_params.get("completeness")) or ""
+    audit_stat_filter = optional_text(request.query_params.get("audit_status")) or ""
+    tracking_filter = optional_text(request.query_params.get("tracking")) or ""
+
     statement = select(CollectionEntry).options(
         selectinload(CollectionEntry.item_type),
         selectinload(CollectionEntry.system),
@@ -645,21 +662,180 @@ async def collection_list(
                   AND sp.code = 'vgcollect'
             )
         """))
+
     today = local_today()
     if audit_filter == "never":
         statement = statement.where(CollectionEntry.last_audited_at.is_(None))
     elif audit_filter == "over_6_months":
-        statement = statement.where(
-            CollectionEntry.last_audited_at < months_ago(today, 6)
-        )
+        statement = statement.where(CollectionEntry.last_audited_at < months_ago(today, 6))
     elif audit_filter == "over_12_months":
-        statement = statement.where(
-            CollectionEntry.last_audited_at < months_ago(today, 12)
-        )
+        statement = statement.where(CollectionEntry.last_audited_at < months_ago(today, 12))
     elif audit_filter == "recent":
+        statement = statement.where(CollectionEntry.last_audited_at >= months_ago(today, 6))
+
+    if stat_filter in {"average_spend", "period", "system", "system_region", "completeness"}:
+        item_types = list((await session.scalars(select(ItemType))).all())
+        software_roots = {
+            item.id for item in item_types
+            if item.code.casefold() == "software" and item.parent_id is None
+        }
+        software_ids = software_roots | {
+            item.id for item in item_types if item.parent_id in software_roots
+        }
+        statement = statement.where(CollectionEntry.item_type_id.in_(software_ids))
+
+    if stat_filter == "average_spend":
+        statement = statement.where(CollectionEntry.purchase_price.is_not(None))
+    elif stat_filter == "period":
+        period_ranges = {
+            "current_month": (today.replace(day=1), today + timedelta(days=1)),
+            "previous_month": (months_ago(today.replace(day=1), 1), today.replace(day=1)),
+            "current_year": (date(today.year, 1, 1), today + timedelta(days=1)),
+            "previous_year": (date(today.year - 1, 1, 1), date(today.year, 1, 1)),
+        }
+        if period_filter in period_ranges:
+            start_date, end_date = period_ranges[period_filter]
+            statement = statement.where(
+                CollectionEntry.purchase_date >= start_date,
+                CollectionEntry.purchase_date < end_date,
+            )
+
+    if stat_filter in {"system", "system_region", "completeness"} and system_filter:
+        all_systems = list((await session.scalars(select(System))).all())
+        system_by_id = {item.id: item for item in all_systems}
+
+        def root_id_for(item: System) -> uuid.UUID:
+            current = item
+            visited: set[uuid.UUID] = set()
+            while current.parent_id and current.id not in visited:
+                visited.add(current.id)
+                parent = system_by_id.get(current.parent_id)
+                if parent is None:
+                    break
+                current = parent
+            return current.id
+
+        if system_filter == "unassigned":
+            statement = statement.where(CollectionEntry.system_id.is_(None))
+        else:
+            try:
+                requested_root = uuid.UUID(system_filter)
+            except ValueError:
+                requested_root = None
+            if requested_root:
+                descendants = [
+                    item.id for item in all_systems
+                    if root_id_for(item) == requested_root
+                ]
+                statement = statement.where(CollectionEntry.system_id.in_(descendants))
+            else:
+                statement = statement.where(CollectionEntry.id.is_(None))
+
+    if stat_filter == "system_region":
+        if region_filter == "unspecified":
+            statement = statement.where(
+                CollectionEntry.region_id.is_(None),
+                or_(
+                    CollectionEntry.system_id.is_(None),
+                    CollectionEntry.system.has(System.region_id.is_(None)),
+                ),
+            )
+        elif region_filter:
+            try:
+                requested_region = uuid.UUID(region_filter)
+            except ValueError:
+                requested_region = None
+            if requested_region:
+                statement = statement.where(or_(
+                    CollectionEntry.region_id == requested_region,
+                    and_(
+                        CollectionEntry.region_id.is_(None),
+                        CollectionEntry.system.has(System.region_id == requested_region),
+                    ),
+                ))
+
+    if stat_filter == "completeness" and completeness_filter:
+        required_keys = ("manual", "media", "box")
+        if completeness_filter in {"missing_manual", "missing_media", "missing_box"}:
+            component_key = completeness_filter.removeprefix("missing_")
+            statement = statement.where(text("""
+                EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key = :component_key
+                      AND ec.status = 'no'
+                )
+            """).bindparams(component_key=component_key))
+        elif completeness_filter == "complete":
+            statement = statement.where(text("""
+                EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key IN ('manual', 'media', 'box')
+                      AND ec.status = 'yes'
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key IN ('manual', 'media', 'box')
+                      AND ec.status = 'no'
+                )
+            """))
+        elif completeness_filter == "not_assessed":
+            statement = statement.where(text("""
+                NOT EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key IN ('manual', 'media', 'box')
+                      AND ec.status IN ('yes', 'no')
+                )
+            """))
+
+    if stat_filter == "audit":
+        cutoff = months_ago(today, 60)
+        if audit_stat_filter == "never":
+            statement = statement.where(CollectionEntry.last_audited_at.is_(None))
+        elif audit_stat_filter == "recent":
+            statement = statement.where(CollectionEntry.last_audited_at >= cutoff)
+        elif audit_stat_filter == "overdue":
+            statement = statement.where(
+                CollectionEntry.last_audited_at.is_not(None),
+                CollectionEntry.last_audited_at < cutoff,
+            )
+
+    if stat_filter == "pricecharting" and tracking_filter in {"yes", "no", "na"}:
         statement = statement.where(
-            CollectionEntry.last_audited_at >= months_ago(today, 6)
+            CollectionEntry.pricecharting_status == TrackerStatus(tracking_filter)
         )
+
+    stat_labels = {
+        "average_spend": "Software games with a recorded purchase price",
+        "period": {
+            "current_month": "Games acquired this month",
+            "previous_month": "Games acquired last month",
+            "current_year": "Games acquired this year",
+            "previous_year": "Games acquired last year",
+        }.get(period_filter, "Games acquired in selected period"),
+        "system": "Games by system / platform",
+        "system_region": "Games by system and region",
+        "completeness": {
+            "complete": "Complete games",
+            "missing_manual": "Games missing manual",
+            "missing_media": "Games missing media",
+            "missing_box": "Games missing box",
+            "not_assessed": "Games not yet assessed for completeness",
+        }.get(completeness_filter, "Games by completeness"),
+        "audit": {
+            "never": "Physical items never audited",
+            "recent": "Physical items audited within five years",
+            "overdue": "Physical items overdue for audit",
+        }.get(audit_stat_filter, "Physical items by audit status"),
+        "pricecharting": {
+            "yes": "Items tracked in PriceCharting",
+            "no": "Items not tracked in PriceCharting",
+            "na": "Items marked N/A for PriceCharting",
+        }.get(tracking_filter, "Items by PriceCharting status"),
+    }
     entries = list((await session.scalars(statement)).all())
     return templates.TemplateResponse(
         request=request,
@@ -669,9 +845,15 @@ async def collection_list(
             "search": search or "",
             "audit_filter": audit_filter,
             "source_filter": source_filter,
+            "stat_filter": stat_filter,
+            "stat_label": stat_labels.get(stat_filter, ""),
+            "stat_params": {
+                "stat": stat_filter, "period": period_filter, "system": system_filter,
+                "region": region_filter, "completeness": completeness_filter,
+                "audit_status": audit_stat_filter, "tracking": tracking_filter,
+            },
         },
     )
-
 
 async def find_barcode_matches(session: AsyncSession, barcode: str) -> list[CollectionEntry]:
     """Find all matching entries, normalizing punctuation and UPC-A/EAN-13 equivalents."""
