@@ -6,7 +6,7 @@
   <div>
     <p class="eyebrow">COLLECTION ANALYTICS</p>
     <h1>Your collection, in numbers.</h1>
-    <p class="muted">Acquisition, platform, completeness and collection upkeep statistics.</p>
+    <p class="muted">Tap any count or figure to open the matching collection entries.</p>
   </div>
   <a class="button secondary" href="collection">View collection</a>
 </section>
@@ -15,17 +15,19 @@
   <div class="section-heading">
     <div><p class="eyebrow">ACQUISITIONS & SPENDING</p><h2>Time-based statistics</h2></div>
   </div>
-  <div class="stats-average">
+  <a class="stats-average stats-drilldown" href="collection?stat=average_spend">
     <span>AVERAGE SPENT PER GAME · {{ priced_game_count }} GAMES WITH A RECORDED PRICE</span>
     <strong>{% if average_spent is not none %}€{{ "%.2f"|format(average_spent) }}{% else %}—{% endif %}</strong>
-  </div>
+    <small>Open the games included in this average ↗</small>
+  </a>
   <div class="stats-period-grid">
     {% for period in period_rows %}
-      <article class="stats-period-card">
+      {% set period_key = {"Current month":"current_month","Previous month":"previous_month","Current year":"current_year","Previous year":"previous_year"}[period.label] %}
+      <a class="stats-period-card stats-drilldown" href="collection?stat=period&amp;period={{ period_key }}">
         <span>{{ period.label|upper }}</span>
         <strong>€{{ "%.2f"|format(period.spent) }}</strong>
-        <small>{{ period.acquired }} game(s) acquired</small>
-      </article>
+        <small>{{ period.acquired }} game(s) acquired · view entries ↗</small>
+      </a>
     {% endfor %}
   </div>
   <p class="stats-note">Based on recorded purchase dates. Financial figures and acquisition counts include software games only; missing purchase dates are not assigned to a period. All amounts are EUR.</p>
@@ -40,7 +42,7 @@
       <table class="stats-table">
         <thead><tr><th>System / platform</th><th class="numeric">Games</th></tr></thead>
         <tbody>{% for row in system_rows %}
-          <tr><td>{{ row.system_name }}</td><td class="numeric">{{ row.games }}</td></tr>
+          <tr><td><a class="stats-drilldown-link" href="collection?stat=system&amp;system={{ row.system_id if row.system_id else 'unassigned' }}">{{ row.system_name }} ↗</a></td><td class="numeric"><a class="stats-drilldown-link" href="collection?stat=system&amp;system={{ row.system_id if row.system_id else 'unassigned' }}">{{ row.games }}</a></td></tr>
         {% endfor %}</tbody>
       </table>
     </div>
@@ -53,7 +55,11 @@
       <table class="stats-table">
         <thead><tr><th>System / platform</th><th>Region</th><th class="numeric">Games</th></tr></thead>
         <tbody>{% for row in system_region_rows %}
-          <tr><td>{{ row.system_name }}</td><td>{{ row.region_name }}</td><td class="numeric">{{ row.games }}</td></tr>
+          <tr>
+            <td><a class="stats-drilldown-link" href="collection?stat=system_region&amp;system={{ row.system_id if row.system_id else 'unassigned' }}&amp;region={{ row.region_id if row.region_id else 'unspecified' }}">{{ row.system_name }}</a></td>
+            <td><a class="stats-drilldown-link" href="collection?stat=system_region&amp;system={{ row.system_id if row.system_id else 'unassigned' }}&amp;region={{ row.region_id if row.region_id else 'unspecified' }}">{{ row.region_name }} ↗</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=system_region&amp;system={{ row.system_id if row.system_id else 'unassigned' }}&amp;region={{ row.region_id if row.region_id else 'unspecified' }}">{{ row.games }}</a></td>
+          </tr>
         {% endfor %}</tbody>
       </table>
     </div>
@@ -71,12 +77,14 @@
         <thead><tr><th>System / platform</th><th class="numeric">Games</th><th class="numeric">Complete</th><th class="numeric">Missing manual</th><th class="numeric">Missing media</th><th class="numeric">Missing box</th><th class="numeric">Not assessed</th></tr></thead>
         <tbody>{% for row in completeness_rows %}
           <tr>
-            <td>{{ row.system_name }}</td><td class="numeric">{{ row.games }}</td>
-            <td class="numeric">{{ row.complete }}</td>
-            <td class="numeric">{{ row.missing_manual }}</td>
-            <td class="numeric">{{ row.missing_media }}</td>
-            <td class="numeric">{{ row.missing_box }}</td>
-            <td class="numeric">{{ row.not_assessed }}</td>
+            <td>{{ row.system_name }}</td>
+            {% set system_arg = row.system_id if row.system_id else 'unassigned' %}
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=system&amp;system={{ system_arg }}">{{ row.games }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=complete&amp;system={{ system_arg }}">{{ row.complete }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=missing_manual&amp;system={{ system_arg }}">{{ row.missing_manual }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=missing_media&amp;system={{ system_arg }}">{{ row.missing_media }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=missing_box&amp;system={{ system_arg }}">{{ row.missing_box }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=not_assessed&amp;system={{ system_arg }}">{{ row.not_assessed }}</a></td>
           </tr>
         {% endfor %}</tbody>
       </table>
@@ -91,9 +99,9 @@
     <a href="audits">Open audit workflow →</a>
   </div>
   <div class="stats-status-grid">
-    <article class="stats-status-card"><span>NEVER AUDITED</span><strong>{{ audit_never }}</strong></article>
-    <article class="stats-status-card"><span>AUDITED WITHIN 5 YEARS</span><strong>{{ audit_recent }}</strong></article>
-    <article class="stats-status-card"><span>OVERDUE · OVER 5 YEARS</span><strong>{{ audit_overdue }}</strong></article>
+    <a class="stats-status-card stats-drilldown" href="collection?stat=audit&amp;audit_status=never"><span>NEVER AUDITED</span><strong>{{ audit_never }}</strong><small>View items ↗</small></a>
+    <a class="stats-status-card stats-drilldown" href="collection?stat=audit&amp;audit_status=recent"><span>AUDITED WITHIN 5 YEARS</span><strong>{{ audit_recent }}</strong><small>View items ↗</small></a>
+    <a class="stats-status-card stats-drilldown" href="collection?stat=audit&amp;audit_status=overdue"><span>OVERDUE · OVER 5 YEARS</span><strong>{{ audit_overdue }}</strong><small>View items ↗</small></a>
   </div>
   <p class="stats-note">Includes all {{ physical_item_count }} physical collection items, including hardware and peripherals.</p>
 </section>
@@ -103,9 +111,9 @@
     <div><p class="eyebrow">EXTERNAL TRACKING</p><h2>PriceCharting coverage</h2></div>
   </div>
   <div class="stats-status-grid">
-    <article class="stats-status-card"><span>TRACKED · YES</span><strong>{{ pricecharting_yes }}</strong></article>
-    <article class="stats-status-card"><span>NOT TRACKED · NO</span><strong>{{ pricecharting_no }}</strong></article>
-    <article class="stats-status-card"><span>NOT APPLICABLE · N/A</span><strong>{{ pricecharting_na }}</strong></article>
+    <a class="stats-status-card stats-drilldown" href="collection?stat=pricecharting&amp;tracking=yes"><span>TRACKED · YES</span><strong>{{ pricecharting_yes }}</strong><small>View items ↗</small></a>
+    <a class="stats-status-card stats-drilldown" href="collection?stat=pricecharting&amp;tracking=no"><span>NOT TRACKED · NO</span><strong>{{ pricecharting_no }}</strong><small>View items ↗</small></a>
+    <a class="stats-status-card stats-drilldown" href="collection?stat=pricecharting&amp;tracking=na"><span>NOT APPLICABLE · N/A</span><strong>{{ pricecharting_na }}</strong><small>View items ↗</small></a>
   </div>
   <p class="stats-note">Counts physical collection items by their PriceCharting tracking status. No market valuations are used.</p>
 </section>
