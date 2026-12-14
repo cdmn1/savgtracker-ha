@@ -427,7 +427,9 @@ async def statistics_dashboard(
     )
 
     system_counts: dict[tuple[uuid.UUID | None, str], int] = defaultdict(int)
-    system_region_counts: dict[tuple[uuid.UUID | None, str, uuid.UUID | None, str], int] = defaultdict(int)
+    system_region_counts: dict[
+        tuple[uuid.UUID | None, str, uuid.UUID | None, str], int
+    ] = defaultdict(int)
     completeness: dict[tuple[uuid.UUID | None, str], dict[str, int]] = defaultdict(
         lambda: {
             "games": 0, "complete": 0, "missing_manual": 0,
