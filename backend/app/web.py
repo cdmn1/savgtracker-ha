@@ -755,7 +755,6 @@ async def collection_list(
                 ))
 
     if stat_filter == "completeness" and completeness_filter:
-        required_keys = ("manual", "media", "box")
         if completeness_filter in {"missing_manual", "missing_media", "missing_box"}:
             component_key = completeness_filter.removeprefix("missing_")
             statement = statement.where(text("""
