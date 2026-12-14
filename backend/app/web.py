@@ -675,7 +675,9 @@ async def collection_list(
     elif audit_filter == "recent":
         statement = statement.where(CollectionEntry.last_audited_at >= months_ago(today, 6))
 
-    if stat_filter in {"average_spend", "period", "all_games", "system", "system_region", "completeness"}:
+    if stat_filter in {
+        "average_spend", "period", "all_games", "system", "system_region", "completeness"
+    }:
         item_types = list((await session.scalars(select(ItemType))).all())
         software_roots = {
             item.id for item in item_types
