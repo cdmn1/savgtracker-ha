@@ -511,7 +511,7 @@ async def statistics_dashboard(
         }
         for (system_id, system, region_id, region), count in sorted(
             system_region_counts.items(),
-            key=lambda item: (-item[1], item[0][1].casefold(), item[0][3].casefold()),
+            key=lambda item: (item[0][1].casefold(), item[0][3].casefold()),
         )
     ]
     completeness_rows = [
