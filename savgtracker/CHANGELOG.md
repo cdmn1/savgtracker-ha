@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.51] - 2026-12-15
+
+### Fixed
+- Add the same animated progress indicator, fetching status and disabled/loading button state to **Refresh VGCollect data** for items that already have a saved VGCollect link.
+- Ensure all three VGCollect fetch entry points (Add by link, Link to VGCollect and Refresh VGCollect data) use the same visible loading treatment while the shared 90-second fetch is in progress.
+- Add regression coverage for the refresh action's loading feedback.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection entries, source links, artwork, backups and taxonomy are preserved.
+
 ## [0.1.50] - 2026-12-15
 
 ### Fixed
