@@ -15,11 +15,23 @@
   <div class="section-heading">
     <div><p class="eyebrow">ACQUISITIONS & SPENDING</p><h2>Time-based statistics</h2></div>
   </div>
-  <a class="stats-average stats-drilldown" href="collection?stat=average_spend">
-    <span>AVERAGE SPENT PER GAME · {{ priced_game_count }} GAMES WITH A RECORDED PRICE</span>
-    <strong>{% if average_spent is not none %}€{{ "%.2f"|format(average_spent) }}{% else %}—{% endif %}</strong>
-    <small>Open the games included in this average ↗</small>
-  </a>
+  <div class="stats-period-grid">
+    <a class="stats-period-card stats-drilldown" href="collection?stat=average_year&amp;period=current_year">
+      <span>AVERAGE SPENT PER GAME · CURRENT YEAR</span>
+      <strong>{% if current_year_average is not none %}€{{ "%.2f"|format(current_year_average) }}{% else %}—{% endif %}</strong>
+      <small>{{ current_year_priced_count }} game(s) with a recorded price · view entries ↗</small>
+    </a>
+    <a class="stats-period-card stats-drilldown" href="collection?stat=average_year&amp;period=previous_year">
+      <span>AVERAGE SPENT PER GAME · PREVIOUS YEAR</span>
+      <strong>{% if previous_year_average is not none %}€{{ "%.2f"|format(previous_year_average) }}{% else %}—{% endif %}</strong>
+      <small>{{ previous_year_priced_count }} game(s) with a recorded price · view entries ↗</small>
+    </a>
+  </div>
+  <div class="stats-average">
+    <span>AVERAGE SPENDING CHANGE · CURRENT YEAR VS PREVIOUS YEAR</span>
+    <strong>{% if average_spend_change_pct is not none %}{% if average_spend_change_pct > 0 %}↑ {{ "%.1f"|format(average_spend_change_pct) }}% increase{% elif average_spend_change_pct < 0 %}↓ {{ "%.1f"|format(-average_spend_change_pct) }}% decrease{% else %}0.0% · no change{% endif %}{% else %}—{% endif %}</strong>
+    <small>{% if average_spend_change_pct is none %}Not available unless both years have priced games and the previous-year average is above zero.{% else %}Change in average purchase price per game compared with the previous year.{% endif %}</small>
+  </div>
   <div class="stats-period-grid">
     {% for period in period_rows %}
       {% set period_key = {"Current month":"current_month","Previous month":"previous_month","Current year":"current_year","Previous year":"previous_year"}[period.label] %}
