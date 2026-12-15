@@ -428,11 +428,35 @@ async def statistics_dashboard(
         )
         period_rows.append({"label": label, "spent": spent, "acquired": len(selected)})
 
-    priced_games = [entry for entry in games if entry.purchase_price is not None]
-    average_spent = (
-        sum((entry.purchase_price for entry in priced_games), Decimal("0.00"))
-        / len(priced_games)
-        if priced_games else None
+    current_year_priced_games = [
+        entry for entry in games
+        if entry.purchase_date is not None
+        and year_start <= entry.purchase_date < today + timedelta(days=1)
+        and entry.purchase_price is not None
+    ]
+    previous_year_priced_games = [
+        entry for entry in games
+        if entry.purchase_date is not None
+        and previous_year_start <= entry.purchase_date < year_start
+        and entry.purchase_price is not None
+    ]
+    current_year_average = (
+        sum((entry.purchase_price for entry in current_year_priced_games), Decimal("0.00"))
+        / len(current_year_priced_games)
+        if current_year_priced_games else None
+    )
+    previous_year_average = (
+        sum((entry.purchase_price for entry in previous_year_priced_games), Decimal("0.00"))
+        / len(previous_year_priced_games)
+        if previous_year_priced_games else None
+    )
+    average_spend_change_pct = (
+        (current_year_average - previous_year_average)
+        / previous_year_average * Decimal("100")
+        if current_year_average is not None
+        and previous_year_average is not None
+        and previous_year_average != 0
+        else None
     )
 
     system_counts: dict[tuple[uuid.UUID | None, str], int] = defaultdict(int)
@@ -517,8 +541,11 @@ async def statistics_dashboard(
         request=request,
         name="stats.html",
         context={
-            "average_spent": average_spent,
-            "priced_game_count": len(priced_games),
+            "current_year_average": current_year_average,
+            "current_year_priced_count": len(current_year_priced_games),
+            "previous_year_average": previous_year_average,
+            "previous_year_priced_count": len(previous_year_priced_games),
+            "average_spend_change_pct": average_spend_change_pct,
             "period_rows": period_rows,
             "game_count": len(games),
             "system_rows": system_rows,
@@ -685,7 +712,7 @@ async def collection_list(
         statement = statement.where(CollectionEntry.last_audited_at >= months_ago(today, 6))
 
     if stat_filter in {
-        "average_spend", "period", "all_games", "system", "system_region", "completeness"
+        "average_spend", "average_year", "period", "all_games", "system", "system_region", "completeness"
     }:
         item_types = list((await session.scalars(select(ItemType))).all())
         software_roots = {
@@ -699,6 +726,18 @@ async def collection_list(
 
     if stat_filter == "average_spend":
         statement = statement.where(CollectionEntry.purchase_price.is_not(None))
+    elif stat_filter == "average_year":
+        average_year_ranges = {
+            "current_year": (date(today.year, 1, 1), today + timedelta(days=1)),
+            "previous_year": (date(today.year - 1, 1, 1), date(today.year, 1, 1)),
+        }
+        if period_filter in average_year_ranges:
+            start_date, end_date = average_year_ranges[period_filter]
+            statement = statement.where(
+                CollectionEntry.purchase_date >= start_date,
+                CollectionEntry.purchase_date < end_date,
+                CollectionEntry.purchase_price.is_not(None),
+            )
     elif stat_filter == "period":
         period_ranges = {
             "current_month": (today.replace(day=1), today + timedelta(days=1)),
@@ -822,6 +861,10 @@ async def collection_list(
 
     stat_labels = {
         "average_spend": "Software games with a recorded purchase price",
+        "average_year": {
+            "current_year": "Software games acquired this year with a recorded purchase price",
+            "previous_year": "Software games acquired last year with a recorded purchase price",
+        }.get(period_filter, "Software games with a recorded purchase price in selected year"),
         "all_games": "All software games",
         "period": {
             "current_month": "Games acquired this month",
