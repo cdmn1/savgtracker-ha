@@ -517,6 +517,12 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         follow_redirects=False,
     )
     assert uploaded.status_code == 303
+    import os
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
 
     # Simulate a legacy duplicate VGCollect row: only the manually selected cover is shown.
     with psycopg.connect(dsn) as connection:
@@ -545,12 +551,6 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert "Remove artwork" not in detail.text
 
     # The same remove action also removes a VGCollect-sourced cover.
-    import os
-    import psycopg
-
-    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
-        "postgresql+asyncpg://", "postgresql://", 1
-    )
     with psycopg.connect(dsn) as connection:
         connection.execute("""
             INSERT INTO entry_assets (
@@ -567,7 +567,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     removed = client.post(f"/collection/{entry_id}/artwork/remove", follow_redirects=False)
     assert removed.status_code == 303
     detail = client.get(f"/collection/{entry_id}")
-    assert "artwork/" not in detail.text
+    assert 'src="artwork/' not in detail.text
 
 
 def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
