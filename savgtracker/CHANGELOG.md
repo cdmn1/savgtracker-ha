@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.50] - 2026-12-15
+
+### Fixed
+- Add the animated VGCollect fetch indicator and disabled/loading button state to **Link to VGCollect → Find VGCollect release**, matching the Add by link workflow.
+- Increase the shared VGCollect page-fetch timeout from 30 to 90 seconds (15-second connection timeout), so both Add by link and linking an existing item can wait longer for slow VGCollect responses.
+- Update progress messaging and regression tests for both workflows.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection entries, source links, artwork, backups and taxonomy are preserved.
+
 ## [0.1.49] - 2026-12-15
 
 ### Added

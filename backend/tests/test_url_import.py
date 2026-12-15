@@ -114,7 +114,7 @@ def test_vgcollect_fetch_timeout_is_extended() -> None:
         / "services"
         / "url_import.py"
     ).read_text()
-    assert "timeout=httpx.Timeout(30.0, connect=8.0)" in source
+    assert "timeout=httpx.Timeout(90.0, connect=15.0)" in source
 
 
 def test_vgcollect_import_form_shows_loading_feedback() -> None:
@@ -129,6 +129,7 @@ def test_vgcollect_import_form_shows_loading_feedback() -> None:
     assert 'id="vgcollect-fetch-status"' in template
     assert 'role="status"' in template
     assert "Fetching information from VGCollect" in template
+    assert "up to 90 seconds" in template
     assert 'class="loading-spinner"' in template
 
 
