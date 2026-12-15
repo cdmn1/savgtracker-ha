@@ -868,7 +868,7 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     assert "Manual artwork</p>" not in detail.text
     item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
     assert "Upload your own cover image" in item_details
-    assert "Upload your own cover image" in edit_details
+    assert "Upload artwork" in edit_details
 
 
 def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_path) -> None:
