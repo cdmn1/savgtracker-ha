@@ -506,6 +506,55 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert "T-88065-50" in detail.text
     assert "Strategy" in detail.text
     assert "Virgin" in detail.text
+    assert detail.text.count('<img src="artwork/') == 1
+    entry_id = confirmed.headers["location"].rsplit("/", 1)[-1]
+
+    # Uploading manual artwork replaces the VGCollect asset rather than adding a second image.
+    manual_png = bytes.fromhex("89504e470d0a1a0a") + b"manual-cover"
+    uploaded = client.post(
+        f"/collection/{entry_id}/artwork/upload",
+        files={"artwork": ("manual.png", manual_png, "image/png")},
+        follow_redirects=False,
+    )
+    assert uploaded.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert detail.status_code == 200
+    assert detail.text.count('<img src="artwork/') == 1
+    assert "Manual artwork" in detail.text
+    assert "Remove artwork" in detail.text
+    assert "Remove manual artwork" not in detail.text
+
+    # Removing the selected artwork removes the manual image completely.
+    removed = client.post(f"/collection/{entry_id}/artwork/remove", follow_redirects=False)
+    assert removed.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert "artwork/" not in detail.text
+    assert "Remove artwork" not in detail.text
+
+    # The same remove action also removes a VGCollect-sourced cover.
+    import os
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute("""
+            INSERT INTO entry_assets (
+                collection_entry_id, asset_kind, url, local_path,
+                alt_text, source_provider_id
+            )
+            VALUES (
+                %s, 'cover', %s, %s, %s,
+                (SELECT id FROM source_providers WHERE code = 'vgcollect')
+            )
+        """, (entry_id, "https://cdn.example/cover.jpg", "b" * 32 + ".jpg", "VGCollect cover"))
+    detail = client.get(f"/collection/{entry_id}")
+    assert detail.text.count('<img src="artwork/') == 1
+    removed = client.post(f"/collection/{entry_id}/artwork/remove", follow_redirects=False)
+    assert removed.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert "artwork/" not in detail.text
 
 
 def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
