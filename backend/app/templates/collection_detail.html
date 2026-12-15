@@ -54,10 +54,28 @@
     {% if not source_records %}
       <h3>Link to VGCollect</h3>
       <p class="hint">Paste the page for this exact regional release. Linking does not create another item or change any of its personal details.</p>
-      <form method="post" action="collection/{{ entry.id }}/link-vgcollect/preview" class="form-actions">
+      <form method="post" action="collection/{{ entry.id }}/link-vgcollect/preview" class="form-actions" id="vgcollect-link-form">
         <label>VGCollect item URL<input type="url" name="source_url" placeholder="https://www.vgcollect.com/item/79297" required></label>
-        <button class="button secondary" type="submit">Find VGCollect release</button>
+        <button class="button secondary" id="vgcollect-link-fetch-button" type="submit">
+          <span class="fetch-button-label">Find VGCollect release</span>
+          <span class="fetch-button-spinner" aria-hidden="true"></span>
+        </button>
       </form>
+      <div class="fetch-status" id="vgcollect-link-fetch-status" role="status" aria-live="polite" hidden>
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>Fetching information from VGCollect… This can take up to 90 seconds if the site is slow.</span>
+      </div>
+      <script>
+        document.getElementById("vgcollect-link-form")?.addEventListener("submit", function () {
+          const button = document.getElementById("vgcollect-link-fetch-button");
+          const status = document.getElementById("vgcollect-link-fetch-status");
+          if (button && !button.disabled) {
+            button.disabled = true;
+            button.classList.add("is-loading");
+          }
+          if (status) status.hidden = false;
+        });
+      </script>
     {% endif %}
     {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
     {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
