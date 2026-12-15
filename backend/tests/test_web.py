@@ -1227,17 +1227,23 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
         for item in games
         if item["purchase_price"] is not None
         and item["purchase_date"] is not None
-        and date(today.year, 1, 1) <= date.fromisoformat(item["purchase_date"]) < today + timedelta(days=1)
+        and date(today.year, 1, 1)
+        <= date.fromisoformat(item["purchase_date"]) < today + timedelta(days=1)
     ]
     previous_year_prices = [
         Decimal(str(item["purchase_price"]))
         for item in games
         if item["purchase_price"] is not None
         and item["purchase_date"] is not None
-        and date(today.year - 1, 1, 1) <= date.fromisoformat(item["purchase_date"]) < date(today.year, 1, 1)
+        and date(today.year - 1, 1, 1)
+        <= date.fromisoformat(item["purchase_date"]) < date(today.year, 1, 1)
     ]
-    expected_current_average = sum(current_year_prices, Decimal("0.00")) / len(current_year_prices)
-    expected_previous_average = sum(previous_year_prices, Decimal("0.00")) / len(previous_year_prices)
+    expected_current_average = (
+        sum(current_year_prices, Decimal("0.00")) / len(current_year_prices)
+    )
+    expected_previous_average = (
+        sum(previous_year_prices, Decimal("0.00")) / len(previous_year_prices)
+    )
     expected_change_pct = (
         (expected_current_average - expected_previous_average)
         / expected_previous_average * Decimal("100")
