@@ -726,10 +726,10 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
             "UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'"
         )
 
-    async def fake_fetch(_url: str) -> dict[str, str | None]:
+    async def fake_fetch(url: str) -> dict[str, str | None]:
         return {
-            "source_url": "https://www.vgcollect.com/item/79299",
-            "source_record_key": "79299",
+            "source_url": url,
+            "source_record_key": url.rsplit("/", 1)[-1],
             "display_name": "Syndicate - Sega Mega CD [EU]",
             "description": "European release",
             "image_url": None,
@@ -775,6 +775,8 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     assert "Fetching information from VGCollect" in detail.text
     assert "up to 90 seconds" in detail.text
     assert 'class="loading-spinner"' in detail.text
+    assert "Change VGCollect link" not in detail.text
+    assert "Remove VGCollect link" not in detail.text
 
     preview = client.post(
         f"/collection/{entry_id}/link-vgcollect/preview",
@@ -797,12 +799,60 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     linked_detail = client.get(confirmed.headers["location"])
     assert "VGCollect — original item page" in linked_detail.text
     assert "Refresh VGCollect data" in linked_detail.text
+    assert 'id="vgcollect-refresh-form"' in linked_detail.text
+    assert 'id="vgcollect-refresh-button"' in linked_detail.text
+    assert 'id="vgcollect-refresh-status"' in linked_detail.text
+    assert "Refreshing information from VGCollect" in linked_detail.text
+    assert "Change VGCollect link" in linked_detail.text
+    assert "Remove VGCollect link" in linked_detail.text
     assert "Link to VGCollect" not in linked_detail.text
     assert "Mint" in linked_detail.text
     assert "€12.50" in linked_detail.text
     assert "Local shop" in linked_detail.text
     assert "My personal copy" in linked_detail.text
     assert "#765432" in linked_detail.text
+
+    # A replacement is fetched and explicitly confirmed before the old link is replaced.
+    replacement_preview = client.post(
+        f"/collection/{entry_id}/link-vgcollect/preview",
+        data={
+            "source_url": "https://www.vgcollect.com/item/79300",
+            "replace_existing": "on",
+        },
+    )
+    assert replacement_preview.status_code == 200
+    assert "replace the existing VGCollect association" in replacement_preview.text
+    replaced = client.post(
+        f"/collection/{entry_id}/link-vgcollect/confirm",
+        data={
+            "source_url": "https://www.vgcollect.com/item/79300",
+            "replace_existing": "on",
+            "confirm_exact_release": "on",
+        },
+        follow_redirects=False,
+    )
+    assert replaced.status_code == 303
+    with psycopg.connect(dsn) as connection:
+        saved_links = connection.execute(
+            """SELECT source_url FROM entry_source_records
+               WHERE source_url IN (%s, %s)
+                 AND source_provider_id = (SELECT id FROM source_providers WHERE code='vgcollect')""",
+            ("https://www.vgcollect.com/item/79299", "https://www.vgcollect.com/item/79300"),
+        ).fetchall()
+    assert saved_links == [("https://www.vgcollect.com/item/79300",)]
+
+    # Removing the association keeps the physical collection entry and its personal data.
+    unlinked = client.post(
+        f"/collection/{entry_id}/unlink-vgcollect",
+        follow_redirects=False,
+    )
+    assert unlinked.status_code == 303
+    unlinked_detail = client.get(unlinked.headers["location"])
+    assert "Link to VGCollect" in unlinked_detail.text
+    assert "Refresh VGCollect data" not in unlinked_detail.text
+    assert "Mint" in unlinked_detail.text
+    assert "€12.50" in unlinked_detail.text
+    assert "My personal copy" in unlinked_detail.text
 
 
 def test_taxonomy_manager_explains_display_order_for_all_sections(client) -> None:

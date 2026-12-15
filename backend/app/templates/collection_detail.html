@@ -47,9 +47,57 @@
     </dl>
     {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
     {% if source_records %}
-      <form method="post" action="collection/{{ entry.id }}/refresh-vgcollect/preview" class="form-actions"><button class="button secondary" type="submit">Refresh VGCollect data</button></form>
+      <form method="post" action="collection/{{ entry.id }}/refresh-vgcollect/preview" class="form-actions" id="vgcollect-refresh-form">
+        <button class="button secondary" id="vgcollect-refresh-button" type="submit">
+          <span class="fetch-button-label">Refresh VGCollect data</span>
+          <span class="fetch-button-spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+      <div class="fetch-status" id="vgcollect-refresh-status" role="status" aria-live="polite" hidden>
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>Refreshing information from VGCollect… This can take up to 90 seconds if the site is slow.</span>
+      </div>
+      <script>
+        document.getElementById("vgcollect-refresh-form")?.addEventListener("submit", function () {
+          const button = document.getElementById("vgcollect-refresh-button");
+          const status = document.getElementById("vgcollect-refresh-status");
+          if (button && !button.disabled) {
+            button.disabled = true;
+            button.classList.add("is-loading");
+          }
+          if (status) status.hidden = false;
+        });
+      </script>
       <h3>Source references</h3>
       <ul>{% for source in source_records %}<li><a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.provider_name }} — original item page</a></li>{% endfor %}</ul>
+      <h3>VGCollect association</h3>
+      <p class="hint">If the saved page is incorrect, replace it with the correct release or remove the association. Neither action deletes this collection item or its personal details.</p>
+      <form method="post" action="collection/{{ entry.id }}/link-vgcollect/preview" class="form-actions" id="vgcollect-replace-form">
+        <input type="hidden" name="replace_existing" value="on">
+        <label>Replacement VGCollect item URL<input type="url" name="source_url" placeholder="https://www.vgcollect.com/item/79297" required></label>
+        <button class="button secondary" id="vgcollect-replace-fetch-button" type="submit">
+          <span class="fetch-button-label">Change VGCollect link</span>
+          <span class="fetch-button-spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+      <div class="fetch-status" id="vgcollect-replace-fetch-status" role="status" aria-live="polite" hidden>
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>Checking replacement VGCollect page… This can take up to 90 seconds.</span>
+      </div>
+      <script>
+        document.getElementById("vgcollect-replace-form")?.addEventListener("submit", function () {
+          const button = document.getElementById("vgcollect-replace-fetch-button");
+          const status = document.getElementById("vgcollect-replace-fetch-status");
+          if (button && !button.disabled) {
+            button.disabled = true;
+            button.classList.add("is-loading");
+          }
+          if (status) status.hidden = false;
+        });
+      </script>
+      <form method="post" action="collection/{{ entry.id }}/unlink-vgcollect" class="form-actions" onsubmit="return confirm('Remove the VGCollect association from this item? The collection item and its personal data will be kept.');">
+        <button class="button danger" type="submit">Remove VGCollect link</button>
+      </form>
     {% endif %}
     {% if not source_records %}
       <h3>Link to VGCollect</h3>

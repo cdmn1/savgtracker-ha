@@ -11,7 +11,7 @@
 <section class="panel">
   <h2>Existing collection item</h2>
   <p><strong>#{{ entry.entry_number }} · {{ entry.display_name }}</strong></p>
-  <p class="hint">Confirming will attach the source reference to this item. It will not create another entry or change your personal details.</p>
+  <p class="hint">{% if replace_existing %}Confirming will replace the existing VGCollect association. The collection item and your personal details will remain unchanged.{% else %}Confirming will attach the source reference to this item. It will not create another entry or change your personal details.{% endif %}</p>
 </section>
 <section class="panel section">
   <h2>Fetched VGCollect page</h2>
@@ -27,11 +27,11 @@
     <dt>VGCollect URL</dt><dd><a href="{{ preview.source_url }}" target="_blank" rel="noopener noreferrer">Open original item page</a></dd>
   </dl>
   <form method="post" action="collection/{{ entry.id }}/link-vgcollect/confirm">
-    <input type="hidden" name="source_url" value="{{ preview.source_url }}">
+    <input type="hidden" name="source_url" value="{{ preview.source_url }}">{% if replace_existing %}<input type="hidden" name="replace_existing" value="on">{% endif %}
     <label class="check-option"><input type="checkbox" name="confirm_exact_release" required> Confirm this is the exact release for this physical item.</label>
     <div class="form-actions">
       <a class="button secondary" href="collection/{{ entry.id }}">Cancel</a>
-      <button class="button" type="submit">Link to this item</button>
+      <button class="button" type="submit">{% if replace_existing %}Replace VGCollect link{% else %}Link to this item{% endif %}</button>
     </div>
   </form>
 </section>

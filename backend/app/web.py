@@ -1331,15 +1331,16 @@ async def collection_link_vgcollect_preview(
             status_code=403,
             detail="VGCollect link import is disabled in provider configuration",
         )
+    form = await request.form()
+    replace_existing = form.get("replace_existing") == "on"
     existing_source = await session.scalar(text("""
         SELECT source_url FROM entry_source_records
         WHERE collection_entry_id = :entry_id
           AND source_provider_id = (SELECT id FROM source_providers WHERE code = 'vgcollect')
         LIMIT 1
     """), {"entry_id": entry_id})
-    if existing_source:
+    if existing_source and not replace_existing:
         raise HTTPException(status_code=409, detail="This item is already linked to VGCollect")
-    form = await request.form()
     try:
         source_url, _ = normalize_vgcollect_url(
             optional_text(form.get("source_url")) or ""
@@ -1350,7 +1351,7 @@ async def collection_link_vgcollect_preview(
     return templates.TemplateResponse(
         request=request,
         name="collection_link_preview.html",
-        context={"entry": entry, "preview": preview, "error": None},
+        context={"entry": entry, "preview": preview, "error": None, "replace_existing": replace_existing},
     )
 
 
@@ -1388,6 +1389,16 @@ async def collection_link_vgcollect_confirm(
     )
     if provider_id is None:
         raise HTTPException(status_code=409, detail="VGCollect source registration is missing")
+    replace_existing = form.get("replace_existing") == "on"
+    current_source = await session.scalar(text("""
+        SELECT source_url FROM entry_source_records
+        WHERE collection_entry_id = :entry_id AND source_provider_id = :provider_id
+        ORDER BY created_at LIMIT 1
+    """), {"entry_id": entry_id, "provider_id": provider_id})
+    if current_source and not replace_existing:
+        raise HTTPException(status_code=409, detail="This item is already linked to VGCollect")
+    if replace_existing and not current_source:
+        raise HTTPException(status_code=409, detail="There is no existing VGCollect link to replace")
     already_linked = await session.scalar(text("""
         SELECT collection_entry_id FROM entry_source_records
         WHERE source_provider_id = :provider_id AND source_url = :source_url
@@ -1400,6 +1411,12 @@ async def collection_link_vgcollect_confirm(
         )
     if already_linked == entry_id:
         return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+    if replace_existing:
+        await session.execute(text("""
+            DELETE FROM entry_source_records
+            WHERE collection_entry_id = :entry_id
+              AND source_provider_id = :provider_id
+        """), {"entry_id": entry_id, "provider_id": provider_id})
     await session.execute(text("""
         INSERT INTO entry_source_records (
             collection_entry_id, source_provider_id, record_kind,
@@ -1421,6 +1438,27 @@ async def collection_link_vgcollect_confirm(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=409, detail="Could not link VGCollect source") from exc
+    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+
+
+@router.post("/collection/{entry_id}/unlink-vgcollect")
+async def collection_unlink_vgcollect(
+    entry_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    entry = await session.get(CollectionEntry, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Collection entry not found")
+    await session.execute(text("""
+        DELETE FROM entry_source_records
+        WHERE collection_entry_id = :entry_id
+          AND source_provider_id = (SELECT id FROM source_providers WHERE code = 'vgcollect')
+    """), {"entry_id": entry_id})
+    try:
+        await session.commit()
+    except SQLAlchemyError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Could not remove VGCollect link") from exc
     return RedirectResponse(f"/collection/{entry_id}", status_code=303)
 
 
