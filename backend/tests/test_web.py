@@ -726,10 +726,10 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
             "UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'"
         )
 
-    async def fake_fetch(_url: str) -> dict[str, str | None]:
+    async def fake_fetch(url: str) -> dict[str, str | None]:
         return {
-            "source_url": "https://www.vgcollect.com/item/79299",
-            "source_record_key": "79299",
+            "source_url": url,
+            "source_record_key": url.rsplit("/", 1)[-1],
             "display_name": "Syndicate - Sega Mega CD [EU]",
             "description": "European release",
             "image_url": None,
