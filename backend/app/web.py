@@ -1351,7 +1351,12 @@ async def collection_link_vgcollect_preview(
     return templates.TemplateResponse(
         request=request,
         name="collection_link_preview.html",
-        context={"entry": entry, "preview": preview, "error": None, "replace_existing": replace_existing},
+        context={
+            "entry": entry,
+            "preview": preview,
+            "error": None,
+            "replace_existing": replace_existing,
+        },
     )
 
 
@@ -1398,7 +1403,10 @@ async def collection_link_vgcollect_confirm(
     if current_source and not replace_existing:
         raise HTTPException(status_code=409, detail="This item is already linked to VGCollect")
     if replace_existing and not current_source:
-        raise HTTPException(status_code=409, detail="There is no existing VGCollect link to replace")
+        raise HTTPException(
+            status_code=409,
+            detail="There is no existing VGCollect link to replace",
+        )
     already_linked = await session.scalar(text("""
         SELECT collection_entry_id FROM entry_source_records
         WHERE source_provider_id = :provider_id AND source_url = :source_url
