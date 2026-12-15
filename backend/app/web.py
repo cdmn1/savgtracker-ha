@@ -1890,6 +1890,8 @@ async def collection_refresh_vgcollect_apply(
         entry.system_id = optional_uuid(form.get("system_id"))
     if form.get("apply_region") == "on":
         entry.region_id = optional_uuid(form.get("region_id"))
+    old_artwork_path = None
+    new_artwork_path = None
     if form.get("apply_image") == "on":
         image_url = optional_text(form.get("image_url"))
         manual_artwork_exists = await session.scalar(text("""
@@ -1907,16 +1909,18 @@ async def collection_refresh_vgcollect_apply(
             except (ValueError, OSError):
                 local_artwork = None
             if local_artwork:
+                new_artwork_path = local_artwork
                 provider_id = await session.scalar(
                     text("SELECT id FROM source_providers WHERE code = 'vgcollect'")
                 )
-                asset_id = await session.scalar(text("""
-                    SELECT id FROM entry_assets
+                existing_asset = (await session.execute(text("""
+                    SELECT id, local_path FROM entry_assets
                     WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
                       AND source_provider_id = :provider_id
                     ORDER BY sort_order LIMIT 1
-                """), {"entry_id": entry_id, "provider_id": provider_id})
-                if asset_id:
+                """), {"entry_id": entry_id, "provider_id": provider_id})).mappings().first()
+                if existing_asset:
+                    old_artwork_path = existing_asset["local_path"]
                     await session.execute(text("""
                         UPDATE entry_assets
                         SET url=:url, local_path=:local_path
@@ -1924,7 +1928,7 @@ async def collection_refresh_vgcollect_apply(
                     """), {
                         "url": image_url,
                         "local_path": local_artwork,
-                        "asset_id": asset_id,
+                        "asset_id": existing_asset["id"],
                     })
                 else:
                     await session.execute(text("""
@@ -1949,5 +1953,7 @@ async def collection_refresh_vgcollect_apply(
         await session.commit()
     except SQLAlchemyError as exc:
         await session.rollback()
+        remove_cached_artwork([new_artwork_path])
         raise HTTPException(status_code=409, detail="Could not apply VGCollect updates") from exc
+    remove_cached_artwork([old_artwork_path], keep=new_artwork_path)
     return RedirectResponse(f"/collection/{entry_id}", status_code=303)
