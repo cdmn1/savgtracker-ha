@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.49] - 2026-12-15
+
+### Added
+- Replace the all-time average purchase price statistic with separate current-year and previous-year average spending per software game, including the percentage increase or decrease between the two years.
+- Make each yearly average clickable to show the priced games included in its calculation.
+
+### Calculation notes
+- Averages include only software games with both a recorded purchase date in the relevant year and a recorded purchase price. The comparison is unavailable if either year has no priced games or the previous-year average is zero.
+- No database migration or collection reset; all existing collection data is preserved.
+
 ## [0.1.48] - 2026-12-15
 
 ### Fixed
