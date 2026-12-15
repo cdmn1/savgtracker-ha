@@ -517,6 +517,19 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         follow_redirects=False,
     )
     assert uploaded.status_code == 303
+
+    # Simulate a legacy duplicate VGCollect row: only the manually selected cover is shown.
+    with psycopg.connect(dsn) as connection:
+        connection.execute("""
+            INSERT INTO entry_assets (
+                collection_entry_id, asset_kind, url, local_path,
+                alt_text, source_provider_id
+            )
+            VALUES (
+                %s, 'cover', %s, %s, %s,
+                (SELECT id FROM source_providers WHERE code = 'vgcollect')
+            )
+        """, (entry_id, "https://cdn.example/duplicate.jpg", "c" * 32 + ".jpg", "Legacy VGCollect cover"))
     detail = client.get(f"/collection/{entry_id}")
     assert detail.status_code == 200
     assert detail.text.count('<img src="artwork/') == 1
