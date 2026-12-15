@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.47] - 2026-12-15
+
+### Fixed
+- Enforced one active cover artwork per collection item. Uploading manual artwork replaces the existing VGCollect or manual cover; Remove artwork deletes the active cover regardless of source.
+- The item detail page displays only one selected artwork, preferring manual artwork if legacy duplicate assets exist. VGCollect refresh no longer creates a second cover alongside a manually selected image.
+- Clean up replaced/removed cached artwork files and added regression coverage for replacing and removing both VGCollect and manual covers.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection records, VGCollect source links, personal data and taxonomy are preserved; legacy duplicate cover rows are resolved by the single-artwork actions.
+
 ## [0.1.46] - 2026-12-14
 
 ### Added
