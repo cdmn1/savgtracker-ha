@@ -859,11 +859,21 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     detail = client.get(f"/collection/{entry_id}")
     assert "Manual artwork" in detail.text
 
+    detail_before_remove = client.get(f"/collection/{entry_id}")
+    replacement_url = next(
+        line.split('src="', 1)[1].split('"', 1)[0]
+        for line in detail_before_remove.text.splitlines()
+        if "artwork/" in line and "src=" in line
+    )
+    replacement_filename = replacement_url.rsplit("/", 1)[-1]
+    assert (tmp_path / replacement_filename).exists()
+
     removed = client.post(
         f"/collection/{entry_id}/artwork/remove",
         follow_redirects=False,
     )
     assert removed.status_code == 303
+    assert not (tmp_path / replacement_filename).exists()
     detail = client.get(f"/collection/{entry_id}")
     assert "Manual artwork</p>" not in detail.text
     item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
