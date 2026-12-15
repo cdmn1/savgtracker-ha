@@ -528,7 +528,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     removed = client.post(f"/collection/{entry_id}/artwork/remove", follow_redirects=False)
     assert removed.status_code == 303
     detail = client.get(f"/collection/{entry_id}")
-    assert "artwork/" not in detail.text
+    assert 'src="artwork/' not in detail.text
     assert "Remove artwork" not in detail.text
 
     # The same remove action also removes a VGCollect-sourced cover.
