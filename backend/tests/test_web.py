@@ -769,6 +769,12 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     assert "Link to VGCollect" in detail.text
     assert "Condition and physical contents" in detail.text
     assert "Mint" in detail.text
+    assert 'id="vgcollect-link-form"' in detail.text
+    assert 'id="vgcollect-link-fetch-button"' in detail.text
+    assert 'id="vgcollect-link-fetch-status"' in detail.text
+    assert "Fetching information from VGCollect" in detail.text
+    assert "up to 90 seconds" in detail.text
+    assert 'class="loading-spinner"' in detail.text
 
     preview = client.post(
         f"/collection/{entry_id}/link-vgcollect/preview",
