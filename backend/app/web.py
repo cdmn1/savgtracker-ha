@@ -712,7 +712,8 @@ async def collection_list(
         statement = statement.where(CollectionEntry.last_audited_at >= months_ago(today, 6))
 
     if stat_filter in {
-        "average_spend", "average_year", "period", "all_games", "system", "system_region", "completeness"
+        "average_spend", "average_year", "period", "all_games", "system",
+        "system_region", "completeness"
     }:
         item_types = list((await session.scalars(select(ItemType))).all())
         software_roots = {
