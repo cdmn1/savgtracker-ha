@@ -1162,6 +1162,18 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
     )
     assert previous_game.status_code == 201
     previous_id = previous_game.json()["id"]
+
+    previous_year_game = client.post(
+        "/api/collection",
+        json={
+            "display_name": "Previous Year Stats Game",
+            "item_type_id": software["id"],
+            "purchase_date": date(today.year - 1, 6, 1).isoformat(),
+            "purchase_price": "20.00",
+            "pricecharting_status": "na",
+        },
+    )
+    assert previous_year_game.status_code == 201
     incomplete = client.patch(
         f"/api/collection/{previous_id}/contents",
         json=[
@@ -1210,14 +1222,48 @@ def test_stats_dashboard_aggregates_games_and_excludes_hardware(client) -> None:
         item["id"] for item in types if item["parent_id"] == software_root["id"]
     }
     games = [item for item in all_entries if item["item_type_id"] in software_ids]
-    priced_games = [
+    current_year_prices = [
         Decimal(str(item["purchase_price"]))
-        for item in games if item["purchase_price"] is not None
+        for item in games
+        if item["purchase_price"] is not None
+        and item["purchase_date"] is not None
+        and date(today.year, 1, 1) <= date.fromisoformat(item["purchase_date"]) < today + timedelta(days=1)
     ]
-    expected_average = sum(priced_games, Decimal("0.00")) / len(priced_games)
+    previous_year_prices = [
+        Decimal(str(item["purchase_price"]))
+        for item in games
+        if item["purchase_price"] is not None
+        and item["purchase_date"] is not None
+        and date(today.year - 1, 1, 1) <= date.fromisoformat(item["purchase_date"]) < date(today.year, 1, 1)
+    ]
+    expected_current_average = sum(current_year_prices, Decimal("0.00")) / len(current_year_prices)
+    expected_previous_average = sum(previous_year_prices, Decimal("0.00")) / len(previous_year_prices)
+    expected_change_pct = (
+        (expected_current_average - expected_previous_average)
+        / expected_previous_average * Decimal("100")
+    )
     assert 'href="collection?stat=all_games"' in stats.text
     assert f">{len(games)} GAMES ↗</a>" in stats.text
-    assert f"€{expected_average:.2f}" in stats.text
+    assert "AVERAGE SPENT PER GAME · CURRENT YEAR" in stats.text
+    assert "AVERAGE SPENT PER GAME · PREVIOUS YEAR" in stats.text
+    assert f"€{expected_current_average:.2f}" in stats.text
+    assert f"€{expected_previous_average:.2f}" in stats.text
+    if expected_change_pct > 0:
+        assert f"↑ {expected_change_pct:.1f}% increase" in stats.text
+    elif expected_change_pct < 0:
+        assert f"↓ {-expected_change_pct:.1f}% decrease" in stats.text
+    else:
+        assert "0.0% · no change" in stats.text
+
+    current_average_entries = client.get(
+        "/collection", params={"stat": "average_year", "period": "current_year"}
+    )
+    previous_average_entries = client.get(
+        "/collection", params={"stat": "average_year", "period": "previous_year"}
+    )
+    assert "Current Month Stats Game" in current_average_entries.text
+    assert "Previous Year Stats Game" in previous_average_entries.text
+    assert "Hardware Must Not Count As Game" not in current_average_entries.text
     month_start = today.replace(day=1)
     previous_month_start = (month_start - timedelta(days=1)).replace(day=1)
 
