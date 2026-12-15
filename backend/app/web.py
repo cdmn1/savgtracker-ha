@@ -1422,11 +1422,6 @@ async def collection_detail(
             LIMIT 1
         """), {"entry_id": entry_id}
     )).mappings())
-    manual_artwork = (
-        source_assets[0]
-        if source_assets and source_assets[0]["source_provider_id"] is None
-        else None
-    )
     taxonomy = await taxonomy_context(session, include_inactive=True)
     related_entries = list((await session.scalars(
         select(CollectionEntry)
@@ -1448,7 +1443,6 @@ async def collection_detail(
             "related_entries": related_entries,
             "source_records": source_records,
             "source_assets": source_assets,
-            "manual_artwork": manual_artwork,
         } | taxonomy,
     )
 
