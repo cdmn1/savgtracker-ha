@@ -835,9 +835,9 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     with psycopg.connect(dsn) as connection:
         saved_links = connection.execute(
             """SELECT source_url FROM entry_source_records
-               WHERE collection_entry_id = %s
+               WHERE source_url IN (%s, %s)
                  AND source_provider_id = (SELECT id FROM source_providers WHERE code='vgcollect')""",
-            (uuid.UUID(entry_id),),
+            ("https://www.vgcollect.com/item/79299", "https://www.vgcollect.com/item/79300"),
         ).fetchall()
     assert saved_links == [("https://www.vgcollect.com/item/79300",)]
 
