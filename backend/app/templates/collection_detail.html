@@ -196,7 +196,7 @@
       <label>{% if source_assets %}Replace current artwork{% else %}Upload artwork{% endif %}
         <input type="file" name="artwork" accept="image/jpeg,image/png,image/webp,image/gif" required>
       </label>
-      <p class="hint">JPEG, PNG, WebP or GIF · maximum 8 MB. Your image takes priority over VGCollect artwork.</p>
+      <p class="hint">JPEG, PNG, WebP or GIF · maximum 8 MB. Uploading replaces the currently assigned artwork.</p>
       <button class="button secondary" type="submit">{% if source_assets %}Replace artwork{% else %}Upload artwork{% endif %}</button>
     </form>
     {% if source_assets %}
