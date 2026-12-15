@@ -21,7 +21,8 @@ def test_stats_figures_open_matching_filtered_collection_entries(client) -> None
 
     stats = client.get("/stats")
     assert stats.status_code == 200
-    assert "collection?stat=average_spend" in stats.text
+    assert "collection?stat=average_year&amp;period=current_year" in stats.text
+    assert "collection?stat=average_year&amp;period=previous_year" in stats.text
     assert "collection?stat=all_games" in stats.text
     assert "collection?stat=period" in stats.text
     assert "collection?stat=pricecharting&amp;tracking=yes" in stats.text
@@ -31,7 +32,9 @@ def test_stats_figures_open_matching_filtered_collection_entries(client) -> None
     assert all_games.status_code == 200
     assert "Stats Drilldown Fixture" in all_games.text
 
-    average = client.get("/collection", params={"stat": "average_spend"})
+    average = client.get(
+        "/collection", params={"stat": "average_year", "period": "current_year"}
+    )
     assert average.status_code == 200
     assert "Stats Drilldown Fixture" in average.text
     assert "Filtered from Stats" in average.text
