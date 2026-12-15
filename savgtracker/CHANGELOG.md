@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.52] - 2026-12-15
+
+### Changed
+- Sort the **Games per system and region** statistics alphabetically by system, then alphabetically by region within each system. Game counts remain displayed but no longer determine the row order.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection data is preserved.
+
+## [0.1.51] - 2026-12-15
+
+### Fixed
+- Add the animated progress indicator and disabled/loading state to **Refresh VGCollect data**, matching the Add by link and Link to VGCollect workflows.
+- Allow an existing VGCollect association to be replaced after reviewing the fetched replacement release, or removed without deleting the collection item or personal data.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection data is preserved.
+
 ## [0.1.50] - 2026-12-15
 
 ### Fixed
