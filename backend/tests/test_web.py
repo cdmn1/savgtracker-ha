@@ -518,6 +518,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     )
     assert uploaded.status_code == 303
     import os
+
     import psycopg
 
     dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
@@ -535,7 +536,12 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
                 %s, 'cover', %s, %s, %s,
                 (SELECT id FROM source_providers WHERE code = 'vgcollect')
             )
-        """, (entry_id, "https://cdn.example/duplicate.jpg", "c" * 32 + ".jpg", "Legacy VGCollect cover"))
+        """, (
+            entry_id,
+            "https://cdn.example/duplicate.jpg",
+            "c" * 32 + ".jpg",
+            "Legacy VGCollect cover",
+        ))
     detail = client.get(f"/collection/{entry_id}")
     assert detail.status_code == 200
     assert detail.text.count('<img src="artwork/') == 1
