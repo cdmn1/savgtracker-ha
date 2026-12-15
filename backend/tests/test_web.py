@@ -425,7 +425,9 @@ def test_vgcollect_provider_can_be_disabled_in_configuration(client, monkeypatch
     assert "VGCollect link import is disabled in provider configuration" in response.text
 
 
-def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch, tmp_path) -> None:
+def test_vgcollect_link_import_requires_preview_and_confirmation(
+    client, monkeypatch, tmp_path
+) -> None:
     import os
 
     import psycopg
