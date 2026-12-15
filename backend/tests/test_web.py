@@ -425,7 +425,7 @@ def test_vgcollect_provider_can_be_disabled_in_configuration(client, monkeypatch
     assert "VGCollect link import is disabled in provider configuration" in response.text
 
 
-def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch) -> None:
+def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch, tmp_path) -> None:
     import os
 
     import psycopg
@@ -452,6 +452,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         }
 
     monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
+    monkeypatch.setattr("app.web.settings.artwork_dir", str(tmp_path))
 
     async def fake_cache(_url: str) -> str:
         return "a" * 32 + ".jpg"
@@ -833,7 +834,7 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     assert "Manual artwork" in detail.text
     item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
     assert "Upload your own cover image" not in item_details
-    assert "Upload or replace cover image" in edit_details
+    assert "Replace current artwork" in edit_details
     artwork_url = next(
         line.split('src="', 1)[1].split('"', 1)[0]
         for line in detail.text.splitlines()
