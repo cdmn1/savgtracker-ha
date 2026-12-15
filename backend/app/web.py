@@ -1,3 +1,4 @@
+import re
 import uuid
 from calendar import monthrange
 from collections import defaultdict
@@ -42,6 +43,14 @@ settings = get_settings()
 templates.env.globals["app_version"] = settings.app_version
 router = APIRouter(tags=["web"])
 VALID_CONDITIONS = ("Sealed", "Mint", "Very good", "Good", "Reasonable", "Poor", "Terrible")
+ARTWORK_FILENAME_PATTERN = re.compile(r"[a-f0-9]{32}\.(?:jpg|png|webp|gif)")
+
+
+def remove_cached_artwork(paths: list[str | None], keep: str | None = None) -> None:
+    artwork_dir = Path(settings.artwork_dir)
+    for filename in set(paths):
+        if filename and filename != keep and ARTWORK_FILENAME_PATTERN.fullmatch(filename):
+            (artwork_dir / filename).unlink(missing_ok=True)
 
 
 def local_today() -> date:
@@ -1408,13 +1417,11 @@ async def collection_detail(
                    asset.source_provider_id
             FROM entry_assets AS asset
             WHERE asset.collection_entry_id = :entry_id AND asset.asset_kind = 'cover'
-            ORDER BY asset.sort_order, asset.created_at
+            ORDER BY CASE WHEN asset.source_provider_id IS NULL THEN 0 ELSE 1 END,
+                     asset.sort_order, asset.created_at
+            LIMIT 1
         """), {"entry_id": entry_id}
     )).mappings())
-    manual_artwork = next(
-        (asset for asset in source_assets if asset["source_provider_id"] is None),
-        None,
-    )
     taxonomy = await taxonomy_context(session, include_inactive=True)
     related_entries = list((await session.scalars(
         select(CollectionEntry)
@@ -1436,7 +1443,6 @@ async def collection_detail(
             "related_entries": related_entries,
             "source_records": source_records,
             "source_assets": source_assets,
-            "manual_artwork": manual_artwork,
         } | taxonomy,
     )
 
@@ -1703,44 +1709,32 @@ async def collection_upload_artwork(
     destination = artwork_dir / filename
     destination.write_bytes(image_data)
 
-    existing = (await session.execute(text("""
+    existing_assets = list((await session.execute(text("""
         SELECT id, local_path
         FROM entry_assets
-        WHERE collection_entry_id = :entry_id
-          AND asset_kind = 'cover'
-          AND source_provider_id IS NULL
-        ORDER BY sort_order, created_at
-        LIMIT 1
-    """), {"entry_id": entry_id})).mappings().first()
-    old_path = existing["local_path"] if existing else None
+        WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+    """), {"entry_id": entry_id})).mappings())
+    old_paths = [asset["local_path"] for asset in existing_assets]
 
     try:
-        if existing:
-            await session.execute(text("""
-                UPDATE entry_assets
-                SET url = :url, local_path = :local_path, alt_text = :alt_text,
-                    sort_order = -1
-                WHERE id = :asset_id
-            """), {
-                "url": "manual-upload://" + filename,
-                "local_path": filename,
-                "alt_text": "Manually uploaded artwork for " + entry.display_name,
-                "asset_id": existing["id"],
-            })
-        else:
-            await session.execute(text("""
-                INSERT INTO entry_assets (
-                    collection_entry_id, asset_kind, url, local_path,
-                    alt_text, source_provider_id, sort_order
-                ) VALUES (
-                    :entry_id, 'cover', :url, :local_path, :alt_text, NULL, -1
-                )
-            """), {
-                "entry_id": entry_id,
-                "url": "manual-upload://" + filename,
-                "local_path": filename,
-                "alt_text": "Manually uploaded artwork for " + entry.display_name,
-            })
+        # A collection item has one active cover, regardless of its source.
+        await session.execute(text("""
+            DELETE FROM entry_assets
+            WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+        """), {"entry_id": entry_id})
+        await session.execute(text("""
+            INSERT INTO entry_assets (
+                collection_entry_id, asset_kind, url, local_path,
+                alt_text, source_provider_id, sort_order
+            ) VALUES (
+                :entry_id, 'cover', :url, :local_path, :alt_text, NULL, -1
+            )
+        """), {
+            "entry_id": entry_id,
+            "url": "manual-upload://" + filename,
+            "local_path": filename,
+            "alt_text": "Manually uploaded artwork for " + entry.display_name,
+        })
         await session.commit()
     except SQLAlchemyError as exc:
         await session.rollback()
@@ -1750,11 +1744,7 @@ async def collection_upload_artwork(
             detail="Could not save uploaded artwork",
         ) from exc
 
-    if old_path and old_path != filename:
-        import re
-
-        if re.fullmatch(r"[a-f0-9]{32}\.(?:jpg|png|webp|gif)", old_path):
-            (artwork_dir / old_path).unlink(missing_ok=True)
+    remove_cached_artwork(old_paths, keep=filename)
     return RedirectResponse("/collection/" + str(entry_id), status_code=303)
 
 
@@ -1766,34 +1756,25 @@ async def collection_remove_artwork(
     if await session.get(CollectionEntry, entry_id) is None:
         raise HTTPException(status_code=404, detail="Collection entry not found")
 
-    asset = (await session.execute(text("""
+    assets = list((await session.execute(text("""
         SELECT id, local_path
         FROM entry_assets
-        WHERE collection_entry_id = :entry_id
-          AND asset_kind = 'cover'
-          AND source_provider_id IS NULL
-        ORDER BY sort_order, created_at
-        LIMIT 1
-    """), {"entry_id": entry_id})).mappings().first()
-    if asset:
-        await session.execute(
-            text("DELETE FROM entry_assets WHERE id = :asset_id"),
-            {"asset_id": asset["id"]},
-        )
+        WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+    """), {"entry_id": entry_id})).mappings())
+    if assets:
+        await session.execute(text("""
+            DELETE FROM entry_assets
+            WHERE collection_entry_id = :entry_id AND asset_kind = 'cover'
+        """), {"entry_id": entry_id})
         try:
             await session.commit()
         except SQLAlchemyError as exc:
             await session.rollback()
             raise HTTPException(
                 status_code=409,
-                detail="Could not remove manual artwork",
+                detail="Could not remove artwork",
             ) from exc
-
-        import re
-
-        filename = asset["local_path"] or ""
-        if re.fullmatch(r"[a-f0-9]{32}\.(?:jpg|png|webp|gif)", filename):
-            (Path(settings.artwork_dir) / filename).unlink(missing_ok=True)
+        remove_cached_artwork([asset["local_path"] for asset in assets])
     return RedirectResponse("/collection/" + str(entry_id), status_code=303)
 
 
@@ -1911,7 +1892,16 @@ async def collection_refresh_vgcollect_apply(
         entry.region_id = optional_uuid(form.get("region_id"))
     if form.get("apply_image") == "on":
         image_url = optional_text(form.get("image_url"))
-        if image_url:
+        manual_artwork_exists = await session.scalar(text("""
+            SELECT EXISTS (
+                SELECT 1 FROM entry_assets
+                WHERE collection_entry_id = :entry_id
+                  AND asset_kind = 'cover'
+                  AND source_provider_id IS NULL
+            )
+        """), {"entry_id": entry_id})
+        # A manually selected cover remains authoritative during metadata refresh.
+        if image_url and not manual_artwork_exists:
             try:
                 local_artwork = await cache_cover_image(image_url)
             except (ValueError, OSError):

@@ -425,7 +425,9 @@ def test_vgcollect_provider_can_be_disabled_in_configuration(client, monkeypatch
     assert "VGCollect link import is disabled in provider configuration" in response.text
 
 
-def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeypatch) -> None:
+def test_vgcollect_link_import_requires_preview_and_confirmation(
+    client, monkeypatch, tmp_path
+) -> None:
     import os
 
     import psycopg
@@ -452,6 +454,7 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
         }
 
     monkeypatch.setattr("app.web.fetch_vgcollect_item", fake_fetch)
+    monkeypatch.setattr("app.web.settings.artwork_dir", str(tmp_path))
 
     async def fake_cache(_url: str) -> str:
         return "a" * 32 + ".jpg"
@@ -506,6 +509,74 @@ def test_vgcollect_link_import_requires_preview_and_confirmation(client, monkeyp
     assert "T-88065-50" in detail.text
     assert "Strategy" in detail.text
     assert "Virgin" in detail.text
+    assert detail.text.count('<img src="artwork/') == 1
+    entry_id = confirmed.headers["location"].rsplit("/", 1)[-1]
+
+    # Uploading manual artwork replaces the VGCollect asset rather than adding a second image.
+    manual_png = bytes.fromhex("89504e470d0a1a0a") + b"manual-cover"
+    uploaded = client.post(
+        f"/collection/{entry_id}/artwork/upload",
+        files={"artwork": ("manual.png", manual_png, "image/png")},
+        follow_redirects=False,
+    )
+    assert uploaded.status_code == 303
+    import os
+
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+
+    # Simulate a legacy duplicate VGCollect row: only the manually selected cover is shown.
+    with psycopg.connect(dsn) as connection:
+        connection.execute("""
+            INSERT INTO entry_assets (
+                collection_entry_id, asset_kind, url, local_path,
+                alt_text, source_provider_id
+            )
+            VALUES (
+                %s, 'cover', %s, %s, %s,
+                (SELECT id FROM source_providers WHERE code = 'vgcollect')
+            )
+        """, (
+            entry_id,
+            "https://cdn.example/duplicate.jpg",
+            "c" * 32 + ".jpg",
+            "Legacy VGCollect cover",
+        ))
+    detail = client.get(f"/collection/{entry_id}")
+    assert detail.status_code == 200
+    assert detail.text.count('<img src="artwork/') == 1
+    assert "Manual artwork" in detail.text
+    assert "Remove artwork" in detail.text
+    assert "Remove manual artwork" not in detail.text
+
+    # Removing the selected artwork removes the manual image completely.
+    removed = client.post(f"/collection/{entry_id}/artwork/remove", follow_redirects=False)
+    assert removed.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert 'src="artwork/' not in detail.text
+    assert "Remove artwork" not in detail.text
+
+    # The same remove action also removes a VGCollect-sourced cover.
+    with psycopg.connect(dsn) as connection:
+        connection.execute("""
+            INSERT INTO entry_assets (
+                collection_entry_id, asset_kind, url, local_path,
+                alt_text, source_provider_id
+            )
+            VALUES (
+                %s, 'cover', %s, %s, %s,
+                (SELECT id FROM source_providers WHERE code = 'vgcollect')
+            )
+        """, (entry_id, "https://cdn.example/cover.jpg", "b" * 32 + ".jpg", "VGCollect cover"))
+    detail = client.get(f"/collection/{entry_id}")
+    assert detail.text.count('<img src="artwork/') == 1
+    removed = client.post(f"/collection/{entry_id}/artwork/remove", follow_redirects=False)
+    assert removed.status_code == 303
+    detail = client.get(f"/collection/{entry_id}")
+    assert 'src="artwork/' not in detail.text
 
 
 def test_vgcollect_link_import_rejects_non_vgcollect_url(client) -> None:
@@ -765,7 +836,7 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     assert "Manual artwork" in detail.text
     item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
     assert "Upload your own cover image" not in item_details
-    assert "Upload or replace cover image" in edit_details
+    assert "Replace current artwork" in edit_details
     artwork_url = next(
         line.split('src="', 1)[1].split('"', 1)[0]
         for line in detail.text.splitlines()
@@ -797,7 +868,7 @@ def test_manual_artwork_upload_replace_and_remove(client, monkeypatch, tmp_path)
     assert "Manual artwork</p>" not in detail.text
     item_details, edit_details = detail.text.split("<h2>Edit item details</h2>", 1)
     assert "Upload your own cover image" in item_details
-    assert "Upload your own cover image" in edit_details
+    assert "Upload artwork" in edit_details
 
 
 def test_manual_artwork_upload_rejects_non_image_files(client, monkeypatch, tmp_path) -> None:
