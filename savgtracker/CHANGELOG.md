@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.48] - 2026-12-15
+
+### Fixed
+- Delete the previous VGCollect cached image file when a metadata refresh replaces its artwork, and clean up a newly downloaded file if the database update fails.
+- Verify that removing artwork deletes the corresponding file from the persistent artwork folder, not only its database reference.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection records, source links and artwork are preserved; only obsolete cache files are removed when their artwork is replaced or removed.
+
 ## [0.1.47] - 2026-12-15
 
 ### Fixed
