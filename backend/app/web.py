@@ -470,7 +470,7 @@ async def statistics_dashboard(
         }
     )
     obi_completeness: dict[tuple[uuid.UUID | None, str], dict[str, int]] = defaultdict(
-        lambda: {"games": 0, "obi_yes": 0, "obi_no": 0, "obi_not_assessed": 0}
+        lambda: {"obi_yes": 0, "obi_no": 0}
     )
     for entry in games:
         root = root_system(entry.system_id)
@@ -487,19 +487,14 @@ async def statistics_dashboard(
         system_region_counts[(system_id, system_name, system_region_id, region_name)] += 1
         row = completeness[(system_id, system_name)]
         row["games"] += 1
-        obi_row = obi_completeness[(system_id, system_name)]
-        obi_row["games"] += 1
         statuses = {
             content.component_key: content.status.value
             for content in entry.contents
         }
         obi_status = statuses.get("obi", "na")
-        if obi_status == "yes":
-            obi_row["obi_yes"] += 1
-        elif obi_status == "no":
-            obi_row["obi_no"] += 1
-        else:
-            obi_row["obi_not_assessed"] += 1
+        if obi_status in {"yes", "no"}:
+            obi_row = obi_completeness[(system_id, system_name)]
+            obi_row[f"obi_{obi_status}"] += 1
         for key in ("manual", "media", "box"):
             if statuses.get(key, "na") == "no":
                 row[f"missing_{key}"] += 1
@@ -530,7 +525,7 @@ async def statistics_dashboard(
         {"system_id": system_id, "system_name": name, **values}
         for (system_id, name), values in sorted(
             completeness.items(),
-            key=lambda item: (-item[1]["games"], item[0][1].casefold()),
+            key=lambda item: item[0][1].casefold(),
         )
     ]
 
