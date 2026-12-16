@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.54] - 2026-12-16
+
+### Changed
+- Simplify **Game completeness by system - OBI** to show only OBI present and Missing OBI counts. OBI values set to N/A or left unset are excluded from the report; no total-games or not-assessed count is displayed.
+
+
 ## [0.1.53] - 2026-12-16
 
 ### Added
