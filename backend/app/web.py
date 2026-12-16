@@ -525,7 +525,7 @@ async def statistics_dashboard(
         {"system_id": system_id, "system_name": name, **values}
         for (system_id, name), values in sorted(
             completeness.items(),
-            key=lambda item: item[0][1].casefold(),
+            key=lambda item: (-item[1]["games"], item[0][1].casefold()),
         )
     ]
 
@@ -533,7 +533,7 @@ async def statistics_dashboard(
         {"system_id": system_id, "system_name": name, **values}
         for (system_id, name), values in sorted(
             obi_completeness.items(),
-            key=lambda item: (-item[1]["games"], item[0][1].casefold()),
+            key=lambda item: item[0][1].casefold(),
         )
     ]
 
