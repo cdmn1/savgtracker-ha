@@ -863,16 +863,24 @@ async def collection_list(
                       AND ec.status IN ('yes', 'no')
                 )
             """))
-        elif completeness_filter in {"obi_yes", "obi_no"}:
-            obi_status = "yes" if completeness_filter == "obi_yes" else "no"
+        elif completeness_filter == "obi_yes":
             statement = statement.where(text("""
                 EXISTS (
                     SELECT 1 FROM entry_contents ec
                     WHERE ec.collection_entry_id = collection_entries.id
                       AND ec.component_key = 'obi'
-                      AND ec.status = :obi_status
+                      AND ec.status = 'yes'
                 )
-            """).bindparams(obi_status=obi_status))
+            """))
+        elif completeness_filter == "obi_no":
+            statement = statement.where(text("""
+                EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key = 'obi'
+                      AND ec.status = 'no'
+                )
+            """))
         elif completeness_filter == "obi_not_assessed":
             statement = statement.where(text("""
                 NOT EXISTS (
