@@ -1455,15 +1455,15 @@ def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilld
     assert "OBI Stats System" in stats.text
     assert "OBI present" in stats.text
     assert "Missing OBI" in stats.text
-    assert "Not assessed" in stats.text
+    assert "Not assessed" not in stats.text
+    assert "OBI Unassessed Game" not in stats.text
     assert "completeness=obi_yes&amp;system=" in stats.text
     assert "completeness=obi_no&amp;system=" in stats.text
-    assert "completeness=obi_not_assessed&amp;system=" in stats.text
+    assert "completeness=obi_not_assessed&amp;system=" not in stats.text
 
     expected = {
         "obi_yes": "OBI Present Game",
         "obi_no": "OBI Missing Game",
-        "obi_not_assessed": "OBI Unassessed Game",
     }
     for status, expected_name in expected.items():
         result = client.get(
