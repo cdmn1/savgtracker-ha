@@ -1406,7 +1406,9 @@ def test_audit_quick_profile_shows_existing_condition_contents_and_comments(clie
 
 
 
-def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilldowns(client) -> None:
+def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilldowns(
+    client,
+) -> None:
     software = next(
         item for item in client.get("/api/taxonomy/types").json()
         if item["code"] == "SOFTWARE" and item["parent_id"] is None
@@ -1470,5 +1472,6 @@ def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilld
         )
         assert result.status_code == 200
         assert expected_name in result.text
-        for other_name in {"OBI Present Game", "OBI Missing Game", "OBI Unassessed Game"} - {expected_name}:
+        other_names = {"OBI Present Game", "OBI Missing Game", "OBI Unassessed Game"} - {expected_name}
+        for other_name in other_names:
             assert other_name not in result.text
