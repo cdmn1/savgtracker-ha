@@ -116,7 +116,6 @@
           <tr>
             <td>{{ row.system_name }}</td>
             {% set system_arg = row.system_id if row.system_id else 'unassigned' %}
-            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=system&amp;system={{ system_arg }}">{{ row.games }}</a></td>
             <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=obi_yes&amp;system={{ system_arg }}">{{ row.obi_yes }}</a></td>
             <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=obi_no&amp;system={{ system_arg }}">{{ row.obi_no }}</a></td>
           </tr>
