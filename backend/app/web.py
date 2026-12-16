@@ -469,6 +469,9 @@ async def statistics_dashboard(
             "missing_media": 0, "missing_box": 0, "not_assessed": 0,
         }
     )
+    obi_completeness: dict[tuple[uuid.UUID | None, str], dict[str, int]] = defaultdict(
+        lambda: {"games": 0, "obi_yes": 0, "obi_no": 0, "obi_not_assessed": 0}
+    )
     for entry in games:
         root = root_system(entry.system_id)
         system_id = root.id if root else None
@@ -484,10 +487,19 @@ async def statistics_dashboard(
         system_region_counts[(system_id, system_name, system_region_id, region_name)] += 1
         row = completeness[(system_id, system_name)]
         row["games"] += 1
+        obi_row = obi_completeness[(system_id, system_name)]
+        obi_row["games"] += 1
         statuses = {
             content.component_key: content.status.value
             for content in entry.contents
         }
+        obi_status = statuses.get("obi", "na")
+        if obi_status == "yes":
+            obi_row["obi_yes"] += 1
+        elif obi_status == "no":
+            obi_row["obi_no"] += 1
+        else:
+            obi_row["obi_not_assessed"] += 1
         for key in ("manual", "media", "box"):
             if statuses.get(key, "na") == "no":
                 row[f"missing_{key}"] += 1
@@ -522,6 +534,14 @@ async def statistics_dashboard(
         )
     ]
 
+    obi_completeness_rows = [
+        {"system_id": system_id, "system_name": name, **values}
+        for (system_id, name), values in sorted(
+            obi_completeness.items(),
+            key=lambda item: (-item[1]["games"], item[0][1].casefold()),
+        )
+    ]
+
     audit_cutoff = months_ago(today, 60)
     audit_never = sum(entry.last_audited_at is None for entry in all_entries)
     audit_recent = sum(
@@ -551,6 +571,7 @@ async def statistics_dashboard(
             "system_rows": system_rows,
             "system_region_rows": system_region_rows,
             "completeness_rows": completeness_rows,
+            "obi_completeness_rows": obi_completeness_rows,
             "audit_never": audit_never,
             "audit_recent": audit_recent,
             "audit_overdue": audit_overdue,
@@ -839,6 +860,25 @@ async def collection_list(
                     SELECT 1 FROM entry_contents ec
                     WHERE ec.collection_entry_id = collection_entries.id
                       AND ec.component_key IN ('manual', 'media', 'box')
+                      AND ec.status IN ('yes', 'no')
+                )
+            """))
+        elif completeness_filter in {"obi_yes", "obi_no"}:
+            obi_status = "yes" if completeness_filter == "obi_yes" else "no"
+            statement = statement.where(text("""
+                EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key = 'obi'
+                      AND ec.status = :obi_status
+                )
+            """).bindparams(obi_status=obi_status))
+        elif completeness_filter == "obi_not_assessed":
+            statement = statement.where(text("""
+                NOT EXISTS (
+                    SELECT 1 FROM entry_contents ec
+                    WHERE ec.collection_entry_id = collection_entries.id
+                      AND ec.component_key = 'obi'
                       AND ec.status IN ('yes', 'no')
                 )
             """))

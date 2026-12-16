@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.53] - 2026-12-16
+
+### Added
+- Add a separate **Game completeness by system - OBI** report for software games, showing OBI present, missing OBI and not assessed counts by system.
+- Make each OBI status count open the corresponding system-filtered collection list. The report evaluates only the OBI field; Box, Manual, Media and other contents do not affect its totals.
+
+### Data and upgrade notes
+- No database migration or collection reset. Existing collection data is preserved.
+
+
 ## [0.1.52] - 2026-12-15
 
 ### Changed

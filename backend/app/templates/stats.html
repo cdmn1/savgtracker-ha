@@ -107,6 +107,30 @@
 
 <section class="stats-section">
   <div class="section-heading">
+    <div><p class="eyebrow">SOFTWARE ONLY · OBI</p><h2>Game completeness by system - OBI</h2></div>
+  </div>
+  {% if obi_completeness_rows %}
+    <div class="table-wrap">
+      <table class="stats-table">
+        <thead><tr><th>System / platform</th><th class="numeric">Games</th><th class="numeric">OBI present</th><th class="numeric">Missing OBI</th><th class="numeric">Not assessed</th></tr></thead>
+        <tbody>{% for row in obi_completeness_rows %}
+          <tr>
+            <td>{{ row.system_name }}</td>
+            {% set system_arg = row.system_id if row.system_id else 'unassigned' %}
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=system&amp;system={{ system_arg }}">{{ row.games }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=obi_yes&amp;system={{ system_arg }}">{{ row.obi_yes }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=obi_no&amp;system={{ system_arg }}">{{ row.obi_no }}</a></td>
+            <td class="numeric"><a class="stats-drilldown-link" href="collection?stat=completeness&amp;completeness=obi_not_assessed&amp;system={{ system_arg }}">{{ row.obi_not_assessed }}</a></td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% else %}<p class="muted">No software games have been added yet.</p>{% endif %}
+  <p class="stats-note">Counts software games by OBI status only. OBI present and Missing OBI reflect explicit Yes and No values; N/A or unset OBI entries are shown as Not assessed. Box, Manual, Media and all other checklist fields do not affect this report.</p>
+</section>
+
+<section class="stats-section">
+  <div class="section-heading">
     <div><p class="eyebrow">PHYSICAL COLLECTION</p><h2>Audit status</h2></div>
     <a href="audits">Open audit workflow →</a>
   </div>

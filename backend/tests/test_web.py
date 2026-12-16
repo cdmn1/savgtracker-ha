@@ -1404,3 +1404,74 @@ def test_audit_quick_profile_shows_existing_condition_contents_and_comments(clie
     assert "Record audit today" in profile.text
 
 
+
+
+def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilldowns(
+    client,
+) -> None:
+    software = next(
+        item for item in client.get("/api/taxonomy/types").json()
+        if item["code"] == "SOFTWARE" and item["parent_id"] is None
+    )
+    created = client.post(
+        "/taxonomy/systems",
+        data={"code": "OBI-STATS", "name": "OBI Stats System"},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    system = next(
+        item for item in client.get("/api/taxonomy/systems", params={"active_only": "false"}).json()
+        if item["code"] == "OBI-STATS"
+    )
+    for name, obi_status, other_status in (
+        ("OBI Present Game", "yes", "no"),
+        ("OBI Missing Game", "no", "yes"),
+        ("OBI Unassessed Game", "na", "yes"),
+    ):
+        created_entry = client.post(
+            "/api/collection",
+            json={
+                "display_name": name,
+                "item_type_id": software["id"],
+                "system_id": system["id"],
+            },
+        )
+        assert created_entry.status_code == 201
+        entry_id = created_entry.json()["id"]
+        updated = client.patch(
+            f"/api/collection/{entry_id}/contents",
+            json=[
+                {"component_key": "obi", "status": obi_status},
+                {"component_key": "box", "status": other_status},
+                {"component_key": "manual", "status": other_status},
+                {"component_key": "media", "status": other_status},
+            ],
+        )
+        assert updated.status_code == 200
+
+    stats = client.get("/stats")
+    assert stats.status_code == 200
+    assert "Game completeness by system - OBI" in stats.text
+    assert "OBI Stats System" in stats.text
+    assert "OBI present" in stats.text
+    assert "Missing OBI" in stats.text
+    assert "Not assessed" in stats.text
+    assert "completeness=obi_yes&amp;system=" in stats.text
+    assert "completeness=obi_no&amp;system=" in stats.text
+    assert "completeness=obi_not_assessed&amp;system=" in stats.text
+
+    expected = {
+        "obi_yes": "OBI Present Game",
+        "obi_no": "OBI Missing Game",
+        "obi_not_assessed": "OBI Unassessed Game",
+    }
+    for status, expected_name in expected.items():
+        result = client.get(
+            "/collection",
+            params={"stat": "completeness", "completeness": status, "system": system["id"]},
+        )
+        assert result.status_code == 200
+        assert expected_name in result.text
+        other_names = {"OBI Present Game", "OBI Missing Game", "OBI Unassessed Game"} - {expected_name}
+        for other_name in other_names:
+            assert other_name not in result.text
