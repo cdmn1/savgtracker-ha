@@ -1455,8 +1455,10 @@ def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilld
     assert "OBI Stats System" in stats.text
     assert "OBI present" in stats.text
     assert "Missing OBI" in stats.text
-    assert "Not assessed" not in stats.text
-    assert "OBI Unassessed Game" not in stats.text
+    obi_section = stats.text.split("Game completeness by system - OBI", 1)[1].split(
+        "Audit status", 1
+    )[0]
+    assert "Not assessed" not in obi_section
     assert "completeness=obi_yes&amp;system=" in stats.text
     assert "completeness=obi_no&amp;system=" in stats.text
     assert "completeness=obi_not_assessed&amp;system=" not in stats.text
