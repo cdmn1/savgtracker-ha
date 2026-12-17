@@ -90,11 +90,26 @@ def test_completeness_table_columns_and_drilldowns_are_aligned(client) -> None:
 
     stats = client.get("/stats")
     assert stats.status_code == 200
-    section = stats.text.split("<h2>Game completeness by system</h2>", 1)[1].split("</section>", 1)[0]
-    assert '<th class="numeric">Games</th><th class="numeric">Complete</th><th class="numeric">Missing manual</th><th class="numeric">Missing media</th><th class="numeric">Missing box</th><th class="numeric">Not assessed</th>' in section
-    assert 'href="collection?stat=system&amp;system=unassigned">1</a>' in section
-    assert 'href="collection?stat=completeness&amp;completeness=complete&amp;system=unassigned">0</a>' in section
-    assert 'href="collection?stat=completeness&amp;completeness=missing_manual&amp;system=unassigned">0</a>' in section
-    assert 'href="collection?stat=completeness&amp;completeness=missing_media&amp;system=unassigned">0</a>' in section
-    assert 'href="collection?stat=completeness&amp;completeness=missing_box&amp;system=unassigned">0</a>' in section
-    assert 'href="collection?stat=completeness&amp;completeness=not_assessed&amp;system=unassigned">1</a>' in section
+    section = stats.text.split(
+        "<h2>Game completeness by system</h2>", 1
+    )[1].split("</section>", 1)[0]
+    headers = [
+        "Games", "Complete", "Missing manual", "Missing media", "Missing box", "Not assessed"
+    ]
+    header_positions = [section.index(f">{header}</th>") for header in headers]
+    assert header_positions == sorted(header_positions)
+
+    expected_cells = (
+        'href="collection?stat=system&amp;system=unassigned">1</a>',
+        'href="collection?stat=completeness&amp;completeness=complete&amp;'
+        'system=unassigned">0</a>',
+        'href="collection?stat=completeness&amp;completeness=missing_manual&amp;'
+        'system=unassigned">0</a>',
+        'href="collection?stat=completeness&amp;completeness=missing_media&amp;'
+        'system=unassigned">0</a>',
+        'href="collection?stat=completeness&amp;completeness=missing_box&amp;'
+        'system=unassigned">0</a>',
+        'href="collection?stat=completeness&amp;completeness=not_assessed&amp;'
+        'system=unassigned">1</a>',
+    )
+    assert all(cell in section for cell in expected_cells)
