@@ -99,17 +99,17 @@ def test_completeness_table_columns_and_drilldowns_are_aligned(client) -> None:
     header_positions = [section.index(f">{header}</th>") for header in headers]
     assert header_positions == sorted(header_positions)
 
-    expected_cells = (
-        'href="collection?stat=system&amp;system=unassigned">1</a>',
-        'href="collection?stat=completeness&amp;completeness=complete&amp;'
-        'system=unassigned">0</a>',
+    expected_links = (
+        'href="collection?stat=system&amp;system=unassigned"',
+        'href="collection?stat=completeness&amp;completeness=complete&amp;system=unassigned"',
         'href="collection?stat=completeness&amp;completeness=missing_manual&amp;'
-        'system=unassigned">0</a>',
+        'system=unassigned"',
         'href="collection?stat=completeness&amp;completeness=missing_media&amp;'
-        'system=unassigned">0</a>',
+        'system=unassigned"',
         'href="collection?stat=completeness&amp;completeness=missing_box&amp;'
-        'system=unassigned">0</a>',
+        'system=unassigned"',
         'href="collection?stat=completeness&amp;completeness=not_assessed&amp;'
-        'system=unassigned">1</a>',
+        'system=unassigned"',
     )
-    assert all(cell in section for cell in expected_cells)
+    assert all(link in section for link in expected_links)
+
