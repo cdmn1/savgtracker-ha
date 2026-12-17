@@ -74,3 +74,27 @@ def test_stats_figures_open_matching_filtered_collection_entries(client) -> None
     assert filtered_search.status_code == 200
     assert "Stats Drilldown Fixture" in filtered_search.text
     assert 'name="tracking" value="yes"' in filtered_search.text
+
+
+def test_completeness_table_columns_and_drilldowns_are_aligned(client) -> None:
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"].casefold() == "software" and item_type["parent_id"] is None
+    )
+    created = client.post(
+        "/api/collection",
+        json={"display_name": "Completeness Column Fixture", "item_type_id": software["id"]},
+    )
+    assert created.status_code == 201
+
+    stats = client.get("/stats")
+    assert stats.status_code == 200
+    section = stats.text.split("<h2>Game completeness by system</h2>", 1)[1].split("</section>", 1)[0]
+    assert '<th class="numeric">Games</th><th class="numeric">Complete</th><th class="numeric">Missing manual</th><th class="numeric">Missing media</th><th class="numeric">Missing box</th><th class="numeric">Not assessed</th>' in section
+    assert 'href="collection?stat=system&amp;system=unassigned">1</a>' in section
+    assert 'href="collection?stat=completeness&amp;completeness=complete&amp;system=unassigned">0</a>' in section
+    assert 'href="collection?stat=completeness&amp;completeness=missing_manual&amp;system=unassigned">0</a>' in section
+    assert 'href="collection?stat=completeness&amp;completeness=missing_media&amp;system=unassigned">0</a>' in section
+    assert 'href="collection?stat=completeness&amp;completeness=missing_box&amp;system=unassigned">0</a>' in section
+    assert 'href="collection?stat=completeness&amp;completeness=not_assessed&amp;system=unassigned">1</a>' in section
