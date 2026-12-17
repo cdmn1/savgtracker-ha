@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.55] - 2026-12-17
+
+### Fixed
+- Correct the **Game completeness by system** table so the Games column displays the total software games for each system, followed by the matching Complete, Missing manual, Missing media, Missing box and Not assessed values.
+- Restore the missing Games drilldown link and keep each completeness count linked to its own matching filter.
+
+### Data and upgrade notes
+- Statistics display and navigation fix only. No database migration or collection reset; all existing collection data is preserved.
+
 ## [0.1.54] - 2026-12-16
 
 ### Changed
