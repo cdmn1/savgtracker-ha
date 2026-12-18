@@ -46,6 +46,29 @@
       <dt>Last audited</dt><dd>{{ entry.last_audited_at.strftime("%Y-%m-%d") if entry.last_audited_at else "Never" }}</dd>
     </dl>
     {% if entry.description %}<h3>Description</h3><p>{{ entry.description }}</p>{% endif %}
+    {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
+    {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
+    {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
+    <div class="item-delete-action">
+      {% if entry.related_entries %}
+        <button class="icon-button danger" type="button" disabled title="Unlink or reassign linked copies and variants before deleting this item" aria-label="Deletion unavailable while linked copies or variants exist">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" /></svg>
+        </button>
+      {% else %}
+        <form method="post" action="collection/{{ entry.id }}/delete" onsubmit="return confirm('Permanently delete this collection entry? This cannot be undone.');">
+          <button class="icon-button danger" type="submit" title="Delete entry" aria-label="Delete entry">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" /></svg>
+          </button>
+        </form>
+      {% endif %}
+    </div>
+    {% if entry.related_entry %}
+      <h3>Linked release</h3>
+      <p>{{ entry.relationship_kind.value|title }} of <a href="collection/{{ entry.related_entry.id }}">{{ entry.related_entry.display_name }}</a></p>
+    {% elif entry.related_entries %}
+      <h3>Linked copies and variants</h3>
+      <ul>{% for linked in entry.related_entries %}<li><a href="collection/{{ linked.id }}">#{{ linked.entry_number }} · {{ linked.display_name }} ({{ linked.relationship_kind.value }})</a></li>{% endfor %}</ul>
+    {% endif %}
     {% if source_records %}
       <form method="post" action="collection/{{ entry.id }}/refresh-vgcollect/preview" class="form-actions" id="vgcollect-refresh-form">
         <button class="button secondary" id="vgcollect-refresh-button" type="submit">
@@ -124,29 +147,6 @@
           if (status) status.hidden = false;
         });
       </script>
-    {% endif %}
-    {% if entry.condition_notes %}<h3>Condition notes</h3><p>{{ entry.condition_notes }}</p>{% endif %}
-    {% if entry.vendor_comments %}<h3>Vendor comments</h3><p>{{ entry.vendor_comments }}</p>{% endif %}
-    {% if entry.comments %}<h3>Item comments</h3><p>{{ entry.comments }}</p>{% endif %}
-    <div class="item-delete-action">
-      {% if entry.related_entries %}
-        <button class="icon-button danger" type="button" disabled title="Unlink or reassign linked copies and variants before deleting this item" aria-label="Deletion unavailable while linked copies or variants exist">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" /></svg>
-        </button>
-      {% else %}
-        <form method="post" action="collection/{{ entry.id }}/delete" onsubmit="return confirm('Permanently delete this collection entry? This cannot be undone.');">
-          <button class="icon-button danger" type="submit" title="Delete entry" aria-label="Delete entry">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" /></svg>
-          </button>
-        </form>
-      {% endif %}
-    </div>
-    {% if entry.related_entry %}
-      <h3>Linked release</h3>
-      <p>{{ entry.relationship_kind.value|title }} of <a href="collection/{{ entry.related_entry.id }}">{{ entry.related_entry.display_name }}</a></p>
-    {% elif entry.related_entries %}
-      <h3>Linked copies and variants</h3>
-      <ul>{% for linked in entry.related_entries %}<li><a href="collection/{{ linked.id }}">#{{ linked.entry_number }} · {{ linked.display_name }} ({{ linked.relationship_kind.value }})</a></li>{% endfor %}</ul>
     {% endif %}
   </section>
   <section class="panel">
