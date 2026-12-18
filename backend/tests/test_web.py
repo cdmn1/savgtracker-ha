@@ -799,7 +799,11 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     assert confirmed.status_code == 303
     linked_detail = client.get(confirmed.headers["location"])
     assert "VGCollect — original item page" in linked_detail.text
-    assert linked_detail.text.index("European release") < linked_detail.text.index("My personal copy") < linked_detail.text.index("VGCollect association")
+    assert (
+        linked_detail.text.index("European release")
+        < linked_detail.text.index("My personal copy")
+        < linked_detail.text.index("VGCollect association")
+    )
     assert "Refresh VGCollect data" in linked_detail.text
     assert 'id="vgcollect-refresh-form"' in linked_detail.text
     assert 'id="vgcollect-refresh-button"' in linked_detail.text
