@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.56] - 2026-12-18
+
+### Changed
+- Move the VGCollect link, refresh, replace and remove controls to the bottom of the Item details panel, below the description, comments and linked-release information. Keep the existing fetch progress indicators and association actions unchanged.
+
+### Data and upgrade notes
+- Presentation-only change. No database migration or collection reset; all collection data and VGCollect associations are preserved.
+
 ## [0.1.55] - 2026-12-17
 
 ### Fixed
