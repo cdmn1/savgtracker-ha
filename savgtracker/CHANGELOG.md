@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.57] - 2026-12-19
+
+### Changed
+- After confirming a VGCollect release link, open the **Refresh VGCollect data** review screen immediately instead of returning to the collection profile. Apply the same navigation when the selected release is already linked to the item.
+
+### Data and upgrade notes
+- Navigation and review-flow change only. No database migration or collection reset; existing collection data and VGCollect associations are preserved.
+
 ## [0.1.56] - 2026-12-18
 
 ### Changed

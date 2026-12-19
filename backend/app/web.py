@@ -1461,7 +1461,7 @@ async def collection_link_vgcollect_confirm(
             detail="This VGCollect release is already linked to another collection item",
         )
     if already_linked == entry_id:
-        return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+        return await collection_refresh_vgcollect_preview(request, entry_id, session)
     if replace_existing:
         await session.execute(text("""
             DELETE FROM entry_source_records
@@ -1489,7 +1489,7 @@ async def collection_link_vgcollect_confirm(
     except SQLAlchemyError as exc:
         await session.rollback()
         raise HTTPException(status_code=409, detail="Could not link VGCollect source") from exc
-    return RedirectResponse(f"/collection/{entry_id}", status_code=303)
+    return await collection_refresh_vgcollect_preview(request, entry_id, session)
 
 
 @router.post("/collection/{entry_id}/unlink-vgcollect")
