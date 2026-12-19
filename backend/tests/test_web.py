@@ -796,17 +796,14 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
         },
         follow_redirects=False,
     )
-    assert confirmed.status_code == 303
-    linked_detail = client.get(confirmed.headers["location"])
-    assert "VGCollect — original item page" in linked_detail.text
-    assert linked_detail.text.index("Item comments") < linked_detail.text.index(
-        "VGCollect association"
-    )
-    assert "Refresh VGCollect data" in linked_detail.text
-    assert 'id="vgcollect-refresh-form"' in linked_detail.text
-    assert 'id="vgcollect-refresh-button"' in linked_detail.text
-    assert 'id="vgcollect-refresh-status"' in linked_detail.text
-    assert "Refreshing information from VGCollect" in linked_detail.text
+    assert confirmed.status_code == 200
+    assert "Review VGCollect changes" in confirmed.text
+    assert "Nothing has been changed" in confirmed.text
+    assert "Syndicate - Sega Mega CD [EU]" in confirmed.text
+    assert "Update Release year" in confirmed.text
+    assert "VGCollect — original item page" not in confirmed.text
+
+    linked_detail = client.get(entry_url)
     assert "Change VGCollect link" in linked_detail.text
     assert "Remove VGCollect link" in linked_detail.text
     assert "Link to VGCollect" not in linked_detail.text
@@ -835,7 +832,9 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
         },
         follow_redirects=False,
     )
-    assert replaced.status_code == 303
+    assert replaced.status_code == 200
+    assert "Review VGCollect changes" in replaced.text
+    assert "Nothing has been changed" in replaced.text
     with psycopg.connect(dsn) as connection:
         saved_links = connection.execute(
             """SELECT source_url FROM entry_source_records
