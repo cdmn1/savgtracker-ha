@@ -802,6 +802,8 @@ def test_manual_item_can_be_linked_to_exact_vgcollect_release_without_overwritin
     assert "Syndicate - Sega Mega CD [EU]" in confirmed.text
     assert "Update Release year" in confirmed.text
     assert "VGCollect — original item page" not in confirmed.text
+
+    linked_detail = client.get(entry_url)
     assert "Change VGCollect link" in linked_detail.text
     assert "Remove VGCollect link" in linked_detail.text
     assert "Link to VGCollect" not in linked_detail.text
