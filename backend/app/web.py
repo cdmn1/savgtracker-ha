@@ -993,7 +993,7 @@ async def barcode_scan_page(request: Request, session: AsyncSession = Depends(ge
     audit_mode = request.query_params.get("mode") == "audit"
     matches = await find_barcode_matches(session, normalized) if normalized else []
     if audit_mode and len(matches) == 1:
-        return RedirectResponse(f"/audits/{matches[0].id}", status_code=303)
+        return RedirectResponse(f"/audits/{matches[0].id}?source=barcode", status_code=303)
     return templates.TemplateResponse(
         request=request,
         name="barcode_scan.html",
