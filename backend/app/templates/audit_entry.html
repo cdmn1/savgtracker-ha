@@ -38,6 +38,7 @@
   </div>
   <form method="post" action="collection/{{ entry.id }}/audit" class="audit-record-form">
     <input type="hidden" name="return_to" value="audits">
+    {% if request.query_params.get("source") == "barcode" %}<input type="hidden" name="notes" value="Audited via barcode scan">{% endif %}
     <button class="button audit-record-button" type="submit"><span aria-hidden="true">✓</span> Record audit today</button>
   </form>
   <p class="hint audit-safety-note">This records the audit date only. It does not change the item's condition, contents or personal details.</p>
