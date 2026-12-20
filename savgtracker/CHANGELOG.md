@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.58] - 2026-12-20
+
+### Changed
+- When a single matching item is opened from barcode-assisted auditing, the **Record audit today** action automatically records the audit note **Audited via barcode scan**. Manual audits remain unchanged.
+
+### Data and upgrade notes
+- Audit attribution only. No database migration or collection reset; existing collection records and audit history are preserved.
+
+
 ## [0.1.57] - 2026-12-19
 
 ### Changed
