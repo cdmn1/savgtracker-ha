@@ -231,14 +231,15 @@ def test_barcode_assisted_audit_dashboard_and_quick_profile(client) -> None:
         follow_redirects=False,
     )
     assert unique_scan.status_code == 303
-    assert unique_scan.headers["location"] == f"/audits/{entry_id}"
+    assert unique_scan.headers["location"] == f"/audits/{entry_id}?source=barcode"
 
-    profile = client.get(f"/audits/{entry_id}")
+    profile = client.get(f"/audits/{entry_id}", params={"source": "barcode"})
     assert profile.status_code == 200
     assert "Barcode Audit Copy" in profile.text
     assert "LAST AUDIT" in profile.text
     assert "Never audited" in profile.text
     assert "Record audit today" in profile.text
+    assert 'name="notes" value="Audited via barcode scan"' in profile.text
     assert "This records the audit date only" in profile.text
     assert "Condition and physical contents" in profile.text
     assert "Mint" in profile.text
@@ -246,7 +247,7 @@ def test_barcode_assisted_audit_dashboard_and_quick_profile(client) -> None:
 
     recorded = client.post(
         f"/collection/{entry_id}/audit",
-        data={"return_to": "audits"},
+        data={"return_to": "audits", "notes": "Audited via barcode scan"},
         follow_redirects=False,
     )
     assert recorded.status_code == 303
@@ -258,6 +259,7 @@ def test_barcode_assisted_audit_dashboard_and_quick_profile(client) -> None:
     audit_history = client.get(f"/api/collection/{entry_id}/audits")
     assert audit_history.status_code == 200
     assert len(audit_history.json()) == 1
+    assert audit_history.json()[0]["notes"] == "Audited via barcode scan"
 
     entry_after_audit = client.get(f"/api/collection/{entry_id}").json()
     assert entry_after_audit["condition"] == "Mint"
