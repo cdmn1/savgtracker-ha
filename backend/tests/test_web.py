@@ -233,7 +233,7 @@ def test_barcode_assisted_audit_dashboard_and_quick_profile(client) -> None:
     assert unique_scan.status_code == 303
     assert unique_scan.headers["location"] == f"/audits/{entry_id}?source=barcode"
 
-    profile = client.get(f"/audits/{entry_id}")
+    profile = client.get(f"/audits/{entry_id}", params={"source": "barcode"})
     assert profile.status_code == 200
     assert "Barcode Audit Copy" in profile.text
     assert "LAST AUDIT" in profile.text
