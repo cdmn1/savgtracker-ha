@@ -1082,6 +1082,10 @@ def test_barcode_scanner_searches_all_matches_and_prefills_new_item(client) -> N
     assert 'has("barcode")) startNativeScan();' in scanner_script
     assert "BarcodeDetector" in scanner_script
     assert 'const entryPath = auditMode ? "audits/" : "collection/";' in scanner_script
+    assert 'const profileUrl = (entryId) => {' in scanner_script
+    assert 'if (auditMode) url.searchParams.set("source", "barcode");' in scanner_script
+    assert 'window.location.assign(profileUrl(payload.matches[0].id));' in scanner_script
+    assert 'link.href = profileUrl(entry.id);' in scanner_script
     native_bridge = client.get("/static/ha_barcode_bridge.js")
     assert native_bridge.status_code == 200
     assert "savgtracker-native-barcode-request" in native_bridge.text

@@ -45,7 +45,9 @@ def test_single_barcode_match_opens_item_directly_but_duplicates_keep_chooser() 
         / "app.js"
     ).read_text(encoding="utf-8")
     assert "if (payload.matches.length === 1)" in app
-    assert 'window.location.assign(new URL(' in app
-    assert 'payload.matches[0].id' in app
+    assert 'const profileUrl = (entryId) => {' in app
+    assert 'if (auditMode) url.searchParams.set("source", "barcode");' in app
+    assert 'window.location.assign(profileUrl(payload.matches[0].id));' in app
+    assert 'link.href = profileUrl(entry.id);' in app
     assert 'Choose the exact copy or variant:' in app
     assert "No item in your collection has this barcode." in app
