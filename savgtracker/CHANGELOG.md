@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.59] - 2026-12-21
+
+### Fixed
+- Preserve barcode-audit attribution when the scanner's JavaScript opens a matching item directly. Unique matches and manually selected matches now open the audit profile with the barcode source marker, so **Record audit today** stores **Audited via barcode scan** in the audit history.
+- Added regression checks for both scanner navigation paths and the source marker.
+
+### Data and upgrade notes
+- Audit attribution fix only. No database migration or collection reset; existing collection records and audit history are preserved.
+
 ## [0.1.58] - 2026-12-20
 
 ### Changed
