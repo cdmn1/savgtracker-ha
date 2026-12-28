@@ -1489,3 +1489,46 @@ def test_stats_dashboard_has_obi_only_completeness_by_system_and_filtered_drilld
         )
         for other_name in other_names:
             assert other_name not in result.text
+
+
+def test_vgcollect_import_succeeds_when_cover_download_times_out(
+    client, monkeypatch
+) -> None:
+    import os
+
+    import httpx
+    import psycopg
+
+    dsn = os.environ["SAVGTRACKER_DATABASE_URL"].replace(
+        "postgresql+asyncpg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as connection:
+        connection.execute(
+            "UPDATE source_providers SET is_enabled = TRUE WHERE code = 'vgcollect'"
+        )
+
+    async def fake_cache(_url: str) -> str:
+        raise httpx.ConnectTimeout("cover host did not respond")
+
+    monkeypatch.setattr("app.web.cache_cover_image", fake_cache)
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    confirmed = client.post(
+        "/collection/import/confirm",
+        data={
+            "source_url": "https://www.vgcollect.com/item/79298",
+            "display_name": "Artwork timeout regression test",
+            "item_type_id": software["id"],
+            "image_url": "https://cdn.example/cover.jpg",
+        },
+        follow_redirects=False,
+    )
+    assert confirmed.status_code == 303
+    detail = client.get(confirmed.headers["location"])
+    assert detail.status_code == 200
+    assert "Artwork timeout regression test" in detail.text
+    assert "VGCollect — original item page" in detail.text
+    assert '<img src="artwork/' not in detail.text
