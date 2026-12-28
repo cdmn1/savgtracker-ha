@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.60] - 2026-12-28
+
+### Fixed
+- Prevent external VGCollect cover-art connection timeouts and other HTTP download failures from aborting collection imports with an Internal Server Error. The game is now saved normally when its optional cover image cannot be downloaded; the artwork can be added later.
+
+### Data and upgrade notes
+- Import resilience fix only. No database migration or collection reset; existing collection records, artwork, backups, taxonomy and audit history are preserved.
+
 ## [0.1.59] - 2026-12-21
 
 ### Fixed
