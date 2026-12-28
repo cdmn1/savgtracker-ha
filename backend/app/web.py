@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -1327,7 +1328,9 @@ async def collection_import_confirm(
                 local_artwork = None
                 try:
                     local_artwork = await cache_cover_image(image_url)
-                except (ValueError, OSError):
+                except (httpx.HTTPError, ValueError, OSError):
+                    # Cover artwork is optional: an unavailable external image host
+                    # must never prevent the collection entry from being saved.
                     local_artwork = None
                 await session.execute(
                     text("""
