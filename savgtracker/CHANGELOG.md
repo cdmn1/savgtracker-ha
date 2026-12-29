@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.62] - 2026-12-29
+
+### Changed
+- Make the collection search recognize a leading `#` as an Item ID lookup. For example, searching `#123` finds the item whose Item ID is 123; ordinary title, alias, product-code and barcode searches remain unchanged.
+- Added regression coverage for exact Item ID lookup, ordinary text search and invalid `#` queries.
+
+### Data and upgrade notes
+- Search behavior only. No database migration or collection reset; all existing collection data and relationships are preserved.
+
 ## [0.1.61] - 2026-12-29
 
 ### Added
