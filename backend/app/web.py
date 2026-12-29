@@ -690,15 +690,26 @@ async def collection_list(
         selectinload(CollectionEntry.region),
     ).order_by(CollectionEntry.entry_number.desc())
     if search:
-        term = f"%{search}%"
-        statement = statement.where(
-            or_(
-                CollectionEntry.display_name.ilike(term),
-                CollectionEntry.friendly_name.ilike(term),
-                CollectionEntry.product_code.ilike(term),
-                CollectionEntry.barcode.ilike(term),
+        item_id_match = re.fullmatch(r"#\\s*(\\d+)", search)
+        if search.startswith("#"):
+            # A leading # switches the search to the unique numeric Item ID.
+            # Invalid # queries deliberately return no results instead of
+            # falling back to title/product-code matching.
+            statement = statement.where(
+                CollectionEntry.entry_number == int(item_id_match.group(1))
+                if item_id_match
+                else CollectionEntry.entry_number == -1
             )
-        )
+        else:
+            term = f"%{search}%"
+            statement = statement.where(
+                or_(
+                    CollectionEntry.display_name.ilike(term),
+                    CollectionEntry.friendly_name.ilike(term),
+                    CollectionEntry.product_code.ilike(term),
+                    CollectionEntry.barcode.ilike(term),
+                )
+            )
     if source_filter == "unlinked":
         statement = statement.where(text("""
             NOT EXISTS (
