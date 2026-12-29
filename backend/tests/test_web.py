@@ -34,6 +34,38 @@ def test_homepage_recent_additions_use_creation_time_not_item_number(client) -> 
     )
 
 
+def test_collection_search_uses_hash_prefix_for_item_id(client) -> None:
+    software = next(
+        item_type
+        for item_type in client.get("/api/taxonomy/types").json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+    first = client.post(
+        "/api/collection",
+        json={"display_name": "Searchable First Title", "item_type_id": software["id"]},
+    )
+    second = client.post(
+        "/api/collection",
+        json={"display_name": "Searchable Second Title", "item_type_id": software["id"]},
+    )
+    assert first.status_code == 201
+    assert second.status_code == 201
+    first_item_id = first.json()["entry_number"]
+
+    by_item_id = client.get("/collection", params={"q": f"#{first_item_id}"})
+    assert by_item_id.status_code == 200
+    assert "Searchable First Title" in by_item_id.text
+    assert "Searchable Second Title" not in by_item_id.text
+
+    by_title = client.get("/collection", params={"q": "Searchable Second"})
+    assert "Searchable Second Title" in by_title.text
+    assert "Searchable First Title" not in by_title.text
+
+    invalid_item_id = client.get("/collection", params={"q": "#not-a-number"})
+    assert "Searchable First Title" not in invalid_item_id.text
+    assert "Searchable Second Title" not in invalid_item_id.text
+
+
 def test_collection_web_pages_and_form_create(client) -> None:
     home = client.get("/")
     assert home.status_code == 200
