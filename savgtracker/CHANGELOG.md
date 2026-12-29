@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.61] - 2026-12-29
+
+### Added
+- Added **Bundle** as a third item relationship type alongside Duplicate and Variant. Bundles can be linked to a main collection item and are identified as “Bundle of” on the item profile and in the linked-items list.
+- Added a forward-only PostgreSQL enum migration; existing Duplicate and Variant relationships remain unchanged.
+
+### Data and upgrade notes
+- Additive relationship type only. No collection reset or data rewrite; existing entries, relationships, artwork, backups, taxonomy and audit history are preserved.
+
 ## [0.1.60] - 2026-12-28
 
 ### Fixed
