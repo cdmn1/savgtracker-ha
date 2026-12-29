@@ -35,6 +35,7 @@ class ContentStatus(str, enum.Enum):
 class RelationshipKind(str, enum.Enum):
     DUPLICATE = "duplicate"
     VARIANT = "variant"
+    BUNDLE = "bundle"
 
 
 class TrackerStatus(str, enum.Enum):

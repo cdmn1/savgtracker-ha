@@ -1607,7 +1607,7 @@ async def collection_update_details(
     if related_entry_id and not relationship_kind:
         raise HTTPException(
             status_code=400,
-            detail="Choose duplicate or variant for the relationship",
+            detail="Choose duplicate, variant, or bundle for the relationship",
         )
 
     try:
@@ -1667,7 +1667,7 @@ async def collection_update_details(
         await session.rollback()
         raise HTTPException(
             status_code=409,
-            detail="Could not save item details or duplicate/variant relationship",
+            detail="Could not save item details or relationship",
         ) from exc
     return RedirectResponse(f"/collection/{entry_id}", status_code=303)
 

@@ -1532,3 +1532,46 @@ def test_vgcollect_import_succeeds_when_cover_download_times_out(
     assert "Artwork timeout regression test" in detail.text
     assert "VGCollect — original item page" in detail.text
     assert '<img src="artwork/' not in detail.text
+
+
+
+def test_detail_editor_links_bundle_to_main_item(client) -> None:
+    types_response = client.get("/api/taxonomy/types")
+    software = next(
+        item_type
+        for item_type in types_response.json()
+        if item_type["code"] == "SOFTWARE" and item_type["parent_id"] is None
+    )
+
+    main_response = client.post(
+        "/api/collection",
+        json={"display_name": "Bundle Main Release", "item_type_id": software["id"]},
+    )
+    bundle_response = client.post(
+        "/api/collection",
+        json={"display_name": "Compilation Bundle", "item_type_id": software["id"]},
+    )
+    main_entry = main_response.json()
+    bundle_entry = bundle_response.json()
+
+    bundle_page = client.get(f"/collection/{bundle_entry['id']}")
+    assert bundle_page.status_code == 200
+    assert '<option value="bundle"' in bundle_page.text
+
+    linked = client.post(
+        f"/collection/{bundle_entry['id']}/details",
+        data={
+            "display_name": "Compilation Bundle",
+            "item_type_id": software["id"],
+            "related_entry_id": main_entry["id"],
+            "relationship_kind": "bundle",
+        },
+        follow_redirects=False,
+    )
+    assert linked.status_code == 303
+
+    bundle_page = client.get(f"/collection/{bundle_entry['id']}")
+    assert "Bundle of" in bundle_page.text
+    assert "Bundle Main Release" in bundle_page.text
+    main_page = client.get(f"/collection/{main_entry['id']}")
+    assert "Compilation Bundle (bundle)" in main_page.text
