@@ -690,7 +690,7 @@ async def collection_list(
         selectinload(CollectionEntry.region),
     ).order_by(CollectionEntry.entry_number.desc())
     if search:
-        item_id_match = re.fullmatch(r"#\\s*(\\d+)", search)
+        item_id_match = re.fullmatch(r"#\s*(\d+)", search)
         if search.startswith("#"):
             # A leading # switches the search to the unique numeric Item ID.
             # Invalid # queries deliberately return no results instead of
